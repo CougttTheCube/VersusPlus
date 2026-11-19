@@ -190,8 +190,8 @@ public class Events : ReplantAPI
             // If tile is already valid then meh
             if (theSeedType == SeedType.Tanglekelp || theSeedType == SeedType.Seashroom)
             {
-                if ((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5)){ }
-                    //PlantManager.Spawn(random1, random2, theSeedType);
+                if ((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5)) { }
+                //PlantManager.Spawn(random1, random2, theSeedType);
                 else
                 {
                     random1 = UnityEngine.Random.Range(0, 6);
@@ -199,22 +199,39 @@ public class Events : ReplantAPI
                     //PlantManager.Spawn(random1, random2, theSeedType);
                 }
             }
+
             // If Grave Buster then reroll tile on the zombie side, reroll until picked a tile with powered gravestone
-            else if (theSeedType == SeedType.Gravebuster){
+            else if (theSeedType == SeedType.Gravebuster) {
                 //while ()
 
                 //PlantManager.Spawn(random1, random2, theSeedType);
             }
+
+            // Rechoose tile if plant about to spawn is Spikeweed, Spikerock, Flower Pot, Potato Mine and tile is on pool
+            else if (theSeedType == SeedType.Potatomine ||
+            theSeedType == SeedType.Flowerpot ||
+            theSeedType == SeedType.Spikerock ||
+            theSeedType == SeedType.Spikeweed)
+            {
+            if (isLevelPool() || isLevelFog())
+                while (!((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5)))
+                {
+                    random1 = UnityEngine.Random.Range(0, 6);
+                    if (isLevelPool() || isLevelFog()) random2 = UnityEngine.Random.Range(0, 6);
+                }
+
+            }
+
             // If any plant else
-            else 
+            else
             {
                 //PlantManager.Spawn(random1, random2, theSeedType);
 
                 // Spawns Coffee Bean along with mushrooms if not night/fog stage
-                if (isMushroom(theSeedType) && BloomConfig.TestEnum3.Value != Stage.Night)
+                if (isMushroom(theSeedType) && !isLevelNight() && !isLevelFog())
                     PlantManager.Spawn(random1, random2, SeedType.InstantCoffee);
 
-                // Spawns Lily Pad IF plant about to spawn is on a pool tile
+                // Spawns Lily Pad if plant about to spawn is on a pool tile
                 if (isLevelPool() || isLevelFog())
                 {
                     if ((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5))
@@ -277,7 +294,7 @@ public class Events : ReplantAPI
             // Special: Zomboss
             else if (theZombieType == ZombieType.Boss)
             {
-                if (Timer.elapsedTime < 300f)
+                if (Timer.elapsedTime < 300f || isLevelPool() || isLevelFog())
                 {
                     ZombieManager.SpawnInRow(GetSafeFallback(), random3);
                 }
@@ -306,6 +323,19 @@ public class Events : ReplantAPI
                 }
             }
 
+
+            // Special: Gargantuar
+            else if (theZombieType == ZombieType.Gargantuar)
+            {
+                if (Timer.elapsedTime < 120f)
+                {
+                    ZombieManager.SpawnInRow(GetSafeFallback(), random3);
+                }
+                else ZombieManager.SpawnInRow(ZombieType.Gargantuar, random3);
+
+
+            }
+
             // Special: Giga gargantuar
             else if (theZombieType == ZombieType.RedeyeGargantuar)
             {
@@ -328,7 +358,7 @@ public class Events : ReplantAPI
                     ZombieManager.SpawnAtCell(ZombieType.Target, 8, random3);
                     BoardManager.Board.mApp.VersusMode.ZombieLife++;
 
-                    PlaySFX(Constants.Sound.SOUND_GROAN);
+                    PlaySFX(Constants.Sound.SOUND_SUKHBIR6);
                 }  
             }
 
@@ -360,8 +390,6 @@ public class Events : ReplantAPI
             }
         }
 
-        
-
 
     }
 
@@ -385,9 +413,6 @@ public class Events : ReplantAPI
         BoardManager.AddSun(sunGain, 0);
         BoardManager.AddSun(sunGain, 1);
     }
-
-
-
 
     public static System.Collections.IEnumerator Event3()
     {
@@ -442,7 +467,7 @@ public class Events : ReplantAPI
 
 
     // Shockwave
-    // Todo: get actual pixelRow for Pool/Fog stage
+
     public static System.Collections.IEnumerator Event4()
     {
 
@@ -460,11 +485,11 @@ public class Events : ReplantAPI
         {
             temp = UnityEngine.Random.Range(0, 6);
             if (temp == 0) pixelRow = 155;
-            else if (temp == 1) pixelRow = 255;
-            else if (temp == 2) pixelRow = 355;
-            else if (temp == 3) pixelRow = 455;
-            else if (temp == 4) pixelRow = 555;
-            else if (temp == 5) pixelRow = 655;
+            else if (temp == 1) pixelRow = 241;
+            else if (temp == 2) pixelRow = 327;
+            else if (temp == 3) pixelRow = 413;
+            else if (temp == 4) pixelRow = 499;
+            else if (temp == 5) pixelRow = 585;
         }
 
 
@@ -477,7 +502,11 @@ public class Events : ReplantAPI
             int gridY = BoardManager.PixelToGridY(i, pixelRow);
 
             Plant getPlant = PlantManager.GetTopAt(gridX, gridY);
-            if (getPlant != null){
+            if (getPlant != null && 
+            getPlant.mSeedType != SeedType.Lilypad &&
+            getPlant.mSeedType != SeedType.Spikerock &&
+            getPlant.mSeedType != SeedType.Spikeweed)
+            {
                 EffectsManager.Spawn(i, pixelRow - 25, ParticleEffect.PotatoMine);
                 PlaySFX(Constants.Sound.SOUND_POTATO_MINE);
 
@@ -506,12 +535,14 @@ public class Events : ReplantAPI
             temp = UnityEngine.Random.Range(0, 6);
 
             if (temp == 0) pixelRow2 = 155;
-            else if (temp == 1) pixelRow2 = 255;
-            else if (temp == 2) pixelRow2 = 355;
-            else if (temp == 3) pixelRow2 = 455;
-            else if (temp == 4) pixelRow2 = 555;
-            else if (temp == 5) pixelRow2 = 655;
+            else if (temp == 1) pixelRow2 = 241;
+            else if (temp == 2) pixelRow2 = 327;
+            else if (temp == 3) pixelRow2 = 413;
+            else if (temp == 4) pixelRow2 = 499;
+            else if (temp == 5) pixelRow2 = 585;
         }
+
+        MelonLogger.Msg(BoardManager.GridToPixelY(6, temp));
 
         var board = activity?.m_board;
 
@@ -528,7 +559,6 @@ public class Events : ReplantAPI
 
             foreach (var theZombie in board.GetZombies())
             {
-                // maybe make it kill trash can zombie as well 
                 if (theZombie.mDead || theZombie == null) continue;
                 if (!(theZombie.mZombieType == ZombieType.Gravestone)) continue;
                 int zombieCol = BoardManager.PixelToGridX((int)theZombie.mPosX, (int)theZombie.mPosY);

@@ -191,7 +191,7 @@ internal class SeedChooserDataModelPatch
                 }
                 if (!BloomConfig.TestBoolInput10.Value)
                 {
-                    GigaGargantuarSeed.def.m_versusSuddenDeathRefreshTime = 5000;
+                    GigaGargantuarSeed.def.m_versusSuddenDeathRefreshTime = 6000;
                 }
                 else
                 {
@@ -313,11 +313,11 @@ internal class SeedChooserDataModelPatch
                 }
                 if (!BloomConfig.TestBoolInput10.Value)
                 {
-                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 2000;
+                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 1500;
                 }
                 else
                 {
-                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 5000;
+                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 4500;
                 }
                 bool isGatling = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
@@ -358,7 +358,7 @@ internal class SeedChooserDataModelPatch
                 }
                 else
                 {
-                    JalapenoZombieSeed.def.m_versusSuddenDeathRefreshTime = 5000;
+                    JalapenoZombieSeed.def.m_versusSuddenDeathRefreshTime = 6000;
                 }
                 bool isJalapeno = false;
                 for (int i = 0; i < chosenZombies.Count; i++)

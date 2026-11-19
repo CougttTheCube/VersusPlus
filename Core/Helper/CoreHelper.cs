@@ -9,6 +9,8 @@ using HarmonyLib;
 
 using Il2Cpp;
 
+using Il2CppBest.HTTP.SecureProtocol.Org.BouncyCastle.Tls;
+
 using Il2CppGoogle.Protobuf.WellKnownTypes;
 
 using Il2CppInterop.Runtime;
@@ -70,7 +72,9 @@ public class CoreHelper : ReplantAPI
         public const float SLOW_IMP_SPEED = 0.29112816f; // Normal Imp speed
     }
 
-    public static void DieRow(int row)
+    // Add support to other stages
+    // low priority: get actual pixelRow for /Roof stage
+    public static void DieRow(int row, string level)
     {
         LawnMower inRow = LawnMowerManager.GetInRow(row);
         if (inRow == null)
@@ -79,20 +83,35 @@ public class CoreHelper : ReplantAPI
         }
         else
         {
-            if (row == 0) EffectsManager.Spawn(10, 160, ParticleEffect.JackExplode);
-            if (row == 1) EffectsManager.Spawn(10, 260, ParticleEffect.JackExplode);
-            if (row == 2) EffectsManager.Spawn(10, 360, ParticleEffect.JackExplode);
-            if (row == 3) EffectsManager.Spawn(10, 460, ParticleEffect.JackExplode);
-            if (row == 4) EffectsManager.Spawn(10, 560, ParticleEffect.JackExplode);
-            inRow.Die();
-            var activity = UnityEngine.Object.FindObjectOfType<GameplayActivity>();
-            if (activity != null)
-            {
-                activity.m_audioService.PlaySample(Constants.Sound.SOUND_EXPLOSION, false);
-
+            if (level == "Day" || level == "Night"){
+                if (row == 0) EffectsManager.Spawn(10, 160, ParticleEffect.JackExplode);
+                if (row == 1) EffectsManager.Spawn(10, 260, ParticleEffect.JackExplode);
+                if (row == 2) EffectsManager.Spawn(10, 360, ParticleEffect.JackExplode);
+                if (row == 3) EffectsManager.Spawn(10, 460, ParticleEffect.JackExplode);
+                if (row == 4) EffectsManager.Spawn(10, 560, ParticleEffect.JackExplode);
+            } 
+            else if (level == "Pool" || level == "Fog"){
+                if (row == 0) EffectsManager.Spawn(10, 160, ParticleEffect.JackExplode);
+                if (row == 1) EffectsManager.Spawn(10, 240, ParticleEffect.JackExplode);
+                if (row == 2) EffectsManager.Spawn(10, 320, ParticleEffect.JackExplode);
+                if (row == 3) EffectsManager.Spawn(10, 400, ParticleEffect.JackExplode);
+                if (row == 4) EffectsManager.Spawn(10, 480, ParticleEffect.JackExplode);
+                if (row == 5) EffectsManager.Spawn(10, 560, ParticleEffect.JackExplode);
+            } 
+            else if (level == "Roof"){
+                if (row == 0) EffectsManager.Spawn(10, 160, ParticleEffect.JackExplode);
+                if (row == 1) EffectsManager.Spawn(10, 260, ParticleEffect.JackExplode);
+                if (row == 2) EffectsManager.Spawn(10, 360, ParticleEffect.JackExplode);
+                if (row == 3) EffectsManager.Spawn(10, 460, ParticleEffect.JackExplode);
+                if (row == 4) EffectsManager.Spawn(10, 560, ParticleEffect.JackExplode);
             }
+
+            inRow.Die();
+            PlaySFX(Constants.Sound.SOUND_EXPLOSION);
         }
     }
+
+
 
     // Spawn a zombie directly in the house -> Zombies win
     public static void ZombieWin(){
@@ -169,14 +188,20 @@ public class CoreHelper : ReplantAPI
     }
 
     // Doom-shroom spawn enumerator
-    public static System.Collections.IEnumerator SpawnDoomShroom()
+    // low priority: Roof
+    public static System.Collections.IEnumerator SpawnDoomShroom(string level)
     {
         int random, random2;
         for (int i = 1; i < 8; i++)
         {
             random = UnityEngine.Random.Range(0, 5);
             random2 = UnityEngine.Random.Range(0, 5);
-            while (random == random2) random2 = UnityEngine.Random.Range(0, 5);
+            if (level == "Pool") random2 = UnityEngine.Random.Range(0, 6);
+
+            while (random == random2) { 
+                random2 = UnityEngine.Random.Range(0, 5);
+                if (level == "Pool") random2 = UnityEngine.Random.Range(0, 6);
+            }
 
             if (i <= 5)
             {
@@ -191,11 +216,20 @@ public class CoreHelper : ReplantAPI
                         PlantManager.Spawn(i, random, SeedType.InstantCoffee);
                         PlantManager.Spawn(i, random2, SeedType.InstantCoffee);
                     }
+                    if (level == "Pool"){
+                        if (random == 2 || random == 3) PlantManager.Spawn(i, random, SeedType.Lilypad);
+                        if (random2 == 2 || random2 == 3) PlantManager.Spawn(i, random2, SeedType.Lilypad);
+                    }
+                    
                 }
                 else
                 {
                     PlantManager.Spawn(i, random, SeedType.Doomshroom);
                     if (BloomConfig.TestEnum3.Value != Stage.Night) PlantManager.Spawn(i, random, SeedType.InstantCoffee);
+                    if (level == "Pool"){
+                        if (random == 2 || random == 3) PlantManager.Spawn(i, random, SeedType.Lilypad);
+                    }
+                        
                 }
             }
             else
@@ -213,12 +247,6 @@ public class CoreHelper : ReplantAPI
         }
     }
 
-    // Chaotic Death, but for Pool
-    // Exclude Pool part
-    public static System.Collections.IEnumerator SpawnDoomShroom_Pool()
-    {
-        yield return new WaitForSecondsRealtime(0.15f);
-    }
 
 
     public static void MovePlantTitle(float xOffset, float yOffset)
@@ -588,6 +616,7 @@ public class CoreHelper : ReplantAPI
     }
     public static bool isMushroom(SeedType theSeedType)
     {
+        if (theSeedType == SeedType.Gravebuster) return false;
         return (8 <= (int)theSeedType && (int)theSeedType <= 15) ||
         theSeedType == SeedType.Magnetshroom ||
         theSeedType == SeedType.Gloomshroom;

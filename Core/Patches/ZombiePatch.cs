@@ -387,6 +387,7 @@ public sealed class Patch4 : MelonMod
     }
 
     // Skip the RV throwing phase in Vs Mode because it's evil
+    /*
     [HarmonyPatch(typeof(Zombie), nameof(Zombie.BossRVAttack))]
     public static class ZombossRVhPatch
     {
@@ -394,9 +395,14 @@ public sealed class Patch4 : MelonMod
         public static bool Prefix(Zombie __instance)
         {
             if (!__instance.mApp.IsVersusMode()) return true;
+            // maybe this will fix random crash?
+            __instance.mZombiePhase = ZombiePhase.BossIdle;
+            __instance.BossSpawnAttack();
+
             return false;
         }
     }
+    */
 
     
 

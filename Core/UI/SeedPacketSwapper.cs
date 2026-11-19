@@ -29,7 +29,7 @@ using static VersusPlus.Core.Core;
 public class SeedPacketSwapper :  MonoBehaviour
 {
     // Swap Texture2D with external image
-    // Only applies when detecting toggle change ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    
     public static void SeedPacketZombieSwapper()
         {
             Texture2D targetZombieVSTexture = Resources.FindObjectsOfTypeAll<Texture2D>()

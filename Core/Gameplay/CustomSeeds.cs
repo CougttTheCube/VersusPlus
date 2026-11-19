@@ -125,7 +125,7 @@ public sealed class CustomSeedType : MelonMod
 
             def.m_versusCost = 475;
             def.m_versusBaseRefreshTime = 12000;
-            def.m_versusSuddenDeathRefreshTime = 5000;
+            def.m_versusSuddenDeathRefreshTime = 6000;
 
 
             var backupDancerSprite = new AssetReferenceSprite("b2e616b9bbbacac4980ba6de852d1a44"); // keep this
@@ -203,8 +203,8 @@ public sealed class CustomSeedType : MelonMod
             def.m_packetIndex = (int)Id;
 
             def.m_versusCost = 175;
-            def.m_versusBaseRefreshTime = 5000;
-            def.m_versusSuddenDeathRefreshTime = 2000;
+            def.m_versusBaseRefreshTime = 4500;
+            def.m_versusSuddenDeathRefreshTime = 1500;
 
 
             var backupDancerSprite = new AssetReferenceSprite("b2e616b9bbbacac4980ba6de852d1a44"); // keep this
@@ -282,7 +282,7 @@ public sealed class CustomSeedType : MelonMod
             def.m_packetIndex = (int)Id;
 
             def.m_versusCost = 150;
-            def.m_versusBaseRefreshTime = 5000;
+            def.m_versusBaseRefreshTime = 6000;
             def.m_versusSuddenDeathRefreshTime = 2000;
 
 

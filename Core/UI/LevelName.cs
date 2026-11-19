@@ -78,7 +78,7 @@ internal class LevelName : MonoBehaviour
             TextMeshProUGUI ogText = originalTextContainer.GetComponent<TextMeshProUGUI>();
             if (ogText != null)
             {
-                // Copy all properties
+                // Copy all properties from original text
                 levelName.CopyPropertiesFrom(ogText);
 
                 // Get rect
@@ -97,13 +97,13 @@ internal class LevelName : MonoBehaviour
 
             textObj.SetActive(true);
 
-            // dynamic text detection (based on current board instead of stage enum)
-
-
-
+            // Dynamic text detection (based on current board instead of stage enum)
+            // No need fallback cuz CopyPropertiesFrom did it
             if (isLevelDay()) levelName.text = "Versus Mode: Day";
             if (isLevelNight()) levelName.text = "Versus Mode: Night";
             if (isLevelPool()) levelName.text = "Versus Mode: Pool";
+            if (isLevelFog()) levelName.text = "Versus Mode: Fog";
+            if (isLevelRoof()) levelName.text = "Versus Mode: Roof";
         }
 
     }

@@ -328,7 +328,7 @@ public class Core : ReplantAPI
         ModMenuService.CreateEntry(this)
             .AddIcon(AssetHelper.LoadSprite<Core>("VersusPlus.Resources.icon.png"));
 
-        if (BloomConfig.TestEnum3.Value == Stage.Night) BloomConfig.TestEnum3.Value = Stage.Day;
+        //if (BloomConfig.TestEnum3.Value == Stage.Night) BloomConfig.TestEnum3.Value = Stage.Day;
 
 
     }
@@ -348,11 +348,26 @@ public class Core : ReplantAPI
         {
             DebugManager.DumpBoardState();
         }
-        // Debug: check map
-        if (Input.GetKeyDown(KeyCode.K))
+
+
+        // Debug: Events
+        if (Input.GetKeyDown(KeyCode.T))
         {
             MelonLoader.MelonCoroutines.Start(Event1());
         }
+        if (Input.GetKeyDown(KeyCode.Y))
+        {
+            MelonLoader.MelonCoroutines.Start(Event4());
+        }
+        if (Input.GetKeyDown(KeyCode.U))
+        {
+            MelonLoader.MelonCoroutines.Start(Event42());
+        }
+        if (Input.GetKeyDown(KeyCode.I))
+        {
+            MelonLoader.MelonCoroutines.Start(Event5());
+        }
+
 
         // Check costs
         if (Input.GetKeyDown(KeyCode.J))
@@ -603,7 +618,9 @@ public class Core : ReplantAPI
                 BoardManager.ShakeBoard(5, 5);
 
                 // Spawn Peashooters at the back
-                for (int i = 0; i < 5; i++)
+                int Col = 5;
+                if (isLevelPool() || isLevelFog()) Col = 6;
+                for (int i = 0; i < Col; i++)
                 {
                     if (PlantManager.CanPlantAt(0, i, SeedType.Peashooter) == PlantingReason.Ok)
                     {
@@ -611,12 +628,23 @@ public class Core : ReplantAPI
                     }
                 }
 
-                // Destroy all lawnmowers
-                DieRow(0);
-                DieRow(1);
-                DieRow(2);
-                DieRow(3);
-                DieRow(4);
+                // Destroy all lawnmowers FOR DAY/NIGHT
+                if (isLevelDay() || isLevelNight()){
+                    for (int i = 0; i < 5; i++)
+                    {
+                        DieRow(i, "Day");
+                    }
+                } else if (isLevelPool()|| isLevelFog()){
+                    for (int i = 0; i < 6; i++){
+                        DieRow(i, "Pool");
+                    }
+                } else if (isLevelRoof()){
+                    for (int i = 0; i < 5; i++)
+                    {
+                        DieRow(i, "Roof");
+                    }
+                }
+
 
                 // Show INSTANT DEATH huge wave message
                 AdviceManager.ShowAdvice("INSTANT DEATH!", MessageStyle.HugeWave, AdviceType.None);
@@ -631,16 +659,27 @@ public class Core : ReplantAPI
             if (!hasChaos)
             {
                 hasChaos = true;
- 
+
                 // Destroy 2 random lawnmowers
-                int random = UnityEngine.Random.Range(0, 5);
-                int random2 = UnityEngine.Random.Range(0, 5);
+                int Col = 5;
+                if (isLevelPool() || isLevelFog()) Col = 6;
+
+                int random = UnityEngine.Random.Range(0, Col);
+                int random2 = UnityEngine.Random.Range(0, Col);
                 while (random == random2)
                 {
-                    random2 = UnityEngine.Random.Range(0, 5);
+                    random2 = UnityEngine.Random.Range(0, Col);
                 }
-                DieRow(random);
-                DieRow(random2);
+
+                if (isLevelPool() || isLevelFog())
+                {
+                    DieRow(random, "Pool");
+                    DieRow(random2, "Pool");
+                }
+                else { 
+                    DieRow(random, "Day");
+                    DieRow(random2, "Day");
+                }
 
                 // Set sun/brain to 9990
                 BoardManager.AddSun(9990, 0);
@@ -660,7 +699,9 @@ public class Core : ReplantAPI
                     hasDisplayedChaosMessage = true;
                     MelonLoader.MelonCoroutines.Start(WaitForChaosMessage());
                 }
-                MelonLoader.MelonCoroutines.Start(SpawnDoomShroom());
+
+                if (isLevelPool() || isLevelFog()) MelonLoader.MelonCoroutines.Start(SpawnDoomShroom("Pool"));
+                else MelonLoader.MelonCoroutines.Start(SpawnDoomShroom("Day"));
             }
         }
 
@@ -668,7 +709,6 @@ public class Core : ReplantAPI
         if (Input.GetKeyDown(KeyCode.X)){
             if (board != null && isVsMode)
             {             
-                //if (SeedBankManager.GetPacketAt(0, 0).mPacketType != SeedType.ZombieGravestone)
                 // If seed packet at pos 0 for player 0 is not zombie
                 if (!isZombieSeedType(SeedBankManager.GetPacketAt(0, 0).mPacketType))
                 {
@@ -723,7 +763,6 @@ public class Core : ReplantAPI
 
     // Toggle: Seed recharge tooltip
     // RaptorRush
-
     private static void GameplayStarted(GameplayActivity gameplayActivity)
     {
         if (!BloomConfig.TestBoolInput.Value)
@@ -758,7 +797,7 @@ public class Core : ReplantAPI
                 else if (definition.m_seedType == SeedType.Lilypad)
                 {
                     @override.Set(
-                    $"<color=#00ff00>Recharge: {refreshTime / 100.0} seconds<color=#000000>\n<color=#008000>Can be planted on land\n<color=#000000>Lets you block off gravestones");
+                    $"<color=#00ff00>Recharge: {refreshTime / 100.0} seconds<color=#000000>\n<color=#008000>Can be planted on land\n<color=#000000>Lets you block off gravestones and plant non-aquatic plants on top of them");
                 }
                 else if (definition.m_seedType == SeedType.Cattail)
                 {
@@ -813,13 +852,6 @@ public class Core : ReplantAPI
         // Apply stage swapping when loading scene
         Patch3.ApplyStageToLevelDataModel();
 
-
-        // Make mushrooms cost 25 more sun when in Night/Fog Vs
-        // Needs rework////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-        //if (BloomConfig.TestEnum3.Value == Stage.Night) ApplyIncreasedMushroomCost();
-        //else ApplyDecrasedMushroomCost();
-
-
         MovePlantTitle(-44f, -472.5f);
         FlipZombieAvatar();
         MoveChooseYourPlantHeader();
@@ -842,25 +874,6 @@ public class Core : ReplantAPI
             var def = obj.Cast<PlantDefinition>();
             def.m_versusSuddenDeathRefreshTime = def.m_versusBaseRefreshTime;
         }
-
-
-
-        // Save costs once
-        
-  
-
-
-
-        // UI fixing [maybe optimize by only running it once]
-
-
-
-        //var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
-
-        //if (allDefs == null || allDefs.Length == 0) return;
-
-
-
 
     }
 
@@ -894,11 +907,7 @@ public class Core : ReplantAPI
 
                 GameObject timerObj6 = new GameObject("LevelNameZ");
                 timerObj6.AddComponent<LevelName>();
-
-
             }
-
         }
     }
-
 }
