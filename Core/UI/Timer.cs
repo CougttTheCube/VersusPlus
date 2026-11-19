@@ -99,23 +99,25 @@ internal class Timer : MonoBehaviour
             timerText.characterSpacing = 5f;
 
             var rect = timerText.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(300, 60);
-            
-            if (BloomConfig.TestEnum.Value == TimerPos.BottomMiddle)
-            {
-                rect.localPosition = new Vector2(0, -1030);
+            if (rect != null ){
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(300, 60);
+
+                if (BloomConfig.TestEnum.Value == TimerPos.BottomMiddle)
+                {
+                    rect.localPosition = new Vector2(0, -1030);
+                }
+                else if (BloomConfig.TestEnum.Value == TimerPos.TopMiddle)
+                {
+                    rect.localPosition = new Vector2(0, 650);
+                }
             }
-            else if (BloomConfig.TestEnum.Value == TimerPos.TopMiddle)
-            {
-                rect.localPosition = new Vector2(0, 650);
-            }
+
         }
 
-        
-        
+       
         
         var loadedFonts = Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<TMP_FontAsset>());
 

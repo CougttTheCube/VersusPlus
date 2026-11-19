@@ -10,7 +10,7 @@
 
 // issues:
 
-// - preview images [maybe not that important :)]
+// - preview images [ maybe not that important :) ]
 // - playtest
 
 using System;
@@ -110,12 +110,13 @@ public class Core : ReplantAPI
     public static bool StartMatch = false;
     public static bool hasChaos = false;
 
+    public static bool runOnce_saveSeedPacketContainer = false;
     public static bool hasDisplayedChaosMessage = false;
 
     public bool InitializeMatch = false;
     public static bool activateonce = false;
     public const string Name = "VersusPlus";
-    public const string Version = "1.4";
+    public const string Version = "1.5";
     public const string Author = "Cougtt and many more";
     public static float holdDuration = 0f;
     public static float holdDuration2 = 0f;
@@ -164,8 +165,14 @@ public class Core : ReplantAPI
     public static bool runOnceMushroom = false;
     public static bool runOncedayMushroom = false;
 
-    public static float _locDone = 0f;
     public static Sprite customSeedSprite;
+
+    public static Dictionary<SeedType, int> MushroomCost = new Dictionary<SeedType, int>();
+    
+    
+
+    internal static bool saveMushroomCostsOnce = false;
+
     internal static class BloomConfig
     {
         public static StringConfigInput Player1Name { get; } = ConfigService.CreateString(
@@ -310,7 +317,7 @@ public class Core : ReplantAPI
         ClassInjector.RegisterTypeInIl2Cpp<VersusNameInField1>();
         ClassInjector.RegisterTypeInIl2Cpp<VersusNameInField2>();
         ClassInjector.RegisterTypeInIl2Cpp<SeedPacketSwapper>();
-
+        ClassInjector.RegisterTypeInIl2Cpp<LevelName>();
         ModMenuService.CreateEntry(this)
             .AddDisplayName(Name)
             .AddDescription($"Gives a better experience in Versus Mode!")
@@ -333,30 +340,36 @@ public class Core : ReplantAPI
         base.OnUpdate();
         if (!BoardManager.IsLoaded) return;
 
+        var board = BoardManager.Board;
+        bool isVsMode = board.mApp.IsVersusMode();
 
-        /*
+        // Debug: check map
         if (Input.GetKeyDown(KeyCode.L))
         {
-            //PlantManager.Spawn(4, 2, SeedType.Gravebuster);
-
-            //MelonLogger.Msg("GRAVESTONE COUNT: " + BoardManager.Board.GetGraveStoneCount());
-            //MelonLogger.Msg("sudden death start time " + VersusMode.k_suddenDeathStartTime);
-            Zombie boss = ZombieManager.SpawnInRow(ZombieType.Boss, 2);
-
-            var activity = UnityEngine.Object.FindObjectOfType<GameplayActivity>();
-
-            if (activity != null && key == false)
-            {
-                // Switch soundtrack to Brainiac Maniac
-                // Activate key
-                activity.m_audioService.PlayMusic(MusicTune.FinalBossBrainiacManiac, 0, 0);
-                MusicActivity_TriggerAudio_MusicPlayer_Patch.TargetTune = MusicTune.FinalBossBrainiacManiac;
-                Core.key = true;
-
-            }
-
+            DebugManager.DumpBoardState();
         }
-        */
+        // Debug: check map
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            MelonLoader.MelonCoroutines.Start(Event1());
+        }
+
+        // Check costs
+        if (Input.GetKeyDown(KeyCode.J))
+        {
+            var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
+
+            if (allDefs == null || allDefs.Length == 0) return;
+
+            foreach (var obj in allDefs)
+            {
+                var def = obj.Cast<PlantDefinition>();
+                MelonLogger.Msg("Plant: " + def.m_plantName + ", cost: " + def.m_versusCost);
+            }
+        }
+
+
+
 
         // Detect input for both players
 
@@ -388,7 +401,7 @@ public class Core : ReplantAPI
 
         // Player 0: Mouse Right-Click OR their assigned Gamepad B
         bool p0Pressed = Input.GetKey(KeyCode.Mouse1) || p0GamepadB;
-        if (p0Pressed && BoardManager.Board != null && BoardManager.Board.mApp.IsVersusMode() && BoardManager.Board.mApp.m_versusMode.m_gameplayInitialized)
+        if (p0Pressed && board != null && isVsMode && BoardManager.Board.mApp.m_versusMode.m_gameplayInitialized)
         {
             holdDuration += Time.deltaTime;
         }
@@ -399,7 +412,7 @@ public class Core : ReplantAPI
 
         // Player 1: Their assigned Gamepad B (Player 1 can never be mouse)
         bool p1Pressed = p1GamepadB;
-        if (p1Pressed && BoardManager.Board != null && BoardManager.Board.mApp.IsVersusMode() && BoardManager.Board.mApp.m_versusMode.m_gameplayInitialized)
+        if (p1Pressed && board != null && isVsMode && BoardManager.Board.mApp.m_versusMode.m_gameplayInitialized)
         {
             holdDuration2 += Time.deltaTime;
         }
@@ -463,7 +476,7 @@ public class Core : ReplantAPI
 
 
         // Toggle: Sets initial recharge time [maybe move to Board.StartLevel patch]
-        if (BoardManager.Board.mApp != null && BoardManager.Board.mApp.VersusMode != null
+        if (board != null && isVsMode
             && BoardManager.Board.mApp.VersusMode.m_gameplayInitialized)
         {
 
@@ -529,7 +542,7 @@ public class Core : ReplantAPI
         }
         
         // Plays huge wave sound when it's Sudden Death
-        if (BoardManager.App != null && BoardManager.App.VersusMode != null)
+        if (board != null && isVsMode)
         {
             if (BoardManager.App.VersusMode.Phase == VersusPhase.SuddenDeath)
             {
@@ -542,7 +555,7 @@ public class Core : ReplantAPI
         }
 
         // Plays death sounds when game ends
-        if (BoardManager.App != null && BoardManager.App.VersusMode != null)
+        if (board != null && isVsMode)
         {
             if (BoardManager.App.VersusMode.m_winInitialized)
             {
@@ -579,7 +592,7 @@ public class Core : ReplantAPI
         }
 
         // Toggle: Instant Death phase
-        if (TenMinute && BloomConfig.TestBoolInput3.Value)
+        if (board != null && isVsMode && TenMinute && BloomConfig.TestBoolInput3.Value)
         {
             if (!hasPlayedTen)
             {
@@ -613,7 +626,7 @@ public class Core : ReplantAPI
         }
 
         // Toggle: Chaotic Death (???) phase
-        if (StartMatch && BloomConfig.TestBoolInput8.Value)
+        if (board != null && isVsMode && StartMatch && BloomConfig.TestBoolInput8.Value)
         {
             if (!hasChaos)
             {
@@ -653,11 +666,11 @@ public class Core : ReplantAPI
 
         // Shovel keybind
         if (Input.GetKeyDown(KeyCode.X)){
-            if (BoardManager.Board.mApp.IsVersusMode()){
-                SeedType player0Cursor = CursorManager.GetSeedTypeInCursor(1);
-
-                // if Player 1 is zombie, then yes
-                if ((60 <= (int)player0Cursor && (int)player0Cursor <= 80) || isCustomZombieSeedType(player0Cursor))
+            if (board != null && isVsMode)
+            {             
+                //if (SeedBankManager.GetPacketAt(0, 0).mPacketType != SeedType.ZombieGravestone)
+                // If seed packet at pos 0 for player 0 is not zombie
+                if (!isZombieSeedType(SeedBankManager.GetPacketAt(0, 0).mPacketType))
                 {
                     // Force drop the seed packet
                     int heldIndex = CursorManager.GetSeedBankIndex(0);
@@ -672,7 +685,7 @@ public class Core : ReplantAPI
                     }
                     CursorManager.ClearCursor(false, 0);
                     CursorManager.SetCursorType(CursorType.Shovel, 0);
-                    
+
                     PlaySFX(Constants.Sound.SOUND_SHOVEL);
                 }
             }
@@ -693,6 +706,8 @@ public class Core : ReplantAPI
         InitializeMatch = false;
 
         key = false;
+
+        runOnce_saveSeedPacketContainer = false;
 
         Events.isZombossSpawned = false;
         isMultiplierEvent = false;
@@ -769,15 +784,17 @@ public class Core : ReplantAPI
         
     }
 
+    
 
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
         base.OnSceneWasLoaded(buildIndex, sceneName);
+        MelonLogger.Msg("\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\" + sceneName + "\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\") ;
 
         var allDefs = UnityEngine.Object.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
         var allDefsZ = UnityEngine.Object.FindObjectsOfTypeAll(Il2CppType.Of<ZombieDefinition>());
 
-        // Add health to Wall-nut and Tall-nut Zombie in Versus Mode [maybe optimize by only running it once]
+        // Add health to Wall-nut and Tall-nut Zombie in Versus Mode
         foreach (var obj in allDefsZ)
         {
             var def = obj.Cast<ZombieDefinition>();
@@ -791,11 +808,6 @@ public class Core : ReplantAPI
                 def.m_versusBodyHealth = 270;
                 def.m_versusArmorHealth = 2400;
             }
-
-
-            if (def.m_zombieType == ZombieType.BackupDancer) def.m_previewSpriteOffset = new Vector2(80, -66);
-            if (def.m_zombieType == ZombieType.Bobsled) def.m_previewSpriteOffset = new Vector2(80, -66);
-
         }
 
         // Apply stage swapping when loading scene
@@ -803,12 +815,11 @@ public class Core : ReplantAPI
 
 
         // Make mushrooms cost 25 more sun when in Night/Fog Vs
-        if (BloomConfig.TestEnum3.Value == Stage.Night) ApplyIncreasedMushroomCost();
-        else ApplyDecrasedMushroomCost();
+        // Needs rework////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //if (BloomConfig.TestEnum3.Value == Stage.Night) ApplyIncreasedMushroomCost();
+        //else ApplyDecrasedMushroomCost();
 
 
-
-        // UI fixing [maybe optimize by only running it once]
         MovePlantTitle(-44f, -472.5f);
         FlipZombieAvatar();
         MoveChooseYourPlantHeader();
@@ -833,6 +844,24 @@ public class Core : ReplantAPI
         }
 
 
+
+        // Save costs once
+        
+  
+
+
+
+        // UI fixing [maybe optimize by only running it once]
+
+
+
+        //var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
+
+        //if (allDefs == null || allDefs.Length == 0) return;
+
+
+
+
     }
 
     // Start the UI timers (Timer, Live Recharge timer, Concede timer) and the player names
@@ -847,7 +876,7 @@ public class Core : ReplantAPI
                 GameObject timerObj = new GameObject("Timer");
                 timerObj.AddComponent<Timer>();
 
-                // Toggle: Timer
+                // Toggle: Live Recharge
                 if (BloomConfig.TestBoolInput2.Value)
                 {
                     GameObject timerObj2 = new GameObject("LiveRecharge");
@@ -862,10 +891,14 @@ public class Core : ReplantAPI
 
                 GameObject timerObj5 = new GameObject("VersusName2");
                 timerObj5.AddComponent<VersusNameInField2>();
+
+                GameObject timerObj6 = new GameObject("LevelNameZ");
+                timerObj6.AddComponent<LevelName>();
+
+
             }
 
         }
     }
-
 
 }

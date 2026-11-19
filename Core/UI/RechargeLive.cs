@@ -46,14 +46,19 @@ using static VersusPlus.Gameplay.CustomSeedType;
 using Vector2 = UnityEngine.Vector2;
 using Vector3 = UnityEngine.Vector3;
 
+using BloomEngine.Config.Inputs;
+
+// could do sum optimization here
 internal class Timer2 : MonoBehaviour
 {
 
 
     private TextMeshProUGUI[] RechargeText = new TextMeshProUGUI[6];
     private TextMeshProUGUI[] RechargeTextZ = new TextMeshProUGUI[6];
-    float[] elapsedTime = new float[6];
-    float[] elapsedTime2 = new float[6];
+
+    // Save the seed packets before the match
+    private SeedPacket[] PlantSeedPackets = new SeedPacket[6];
+    private SeedPacket[] ZombieSeedPackets = new SeedPacket[6];
 
     //Panels/P_Gameplay_MainHUD/Canvas/Layout/Center/TopLeftLayout/SeedBankContainer/SeedBank/
 
@@ -163,67 +168,61 @@ internal class Timer2 : MonoBehaviour
     void Update()
     {
         if (BoardManager.Board == null ) return;
-
-
         if (BoardManager.Board.m_startDrawTime == 0)
         {
             if (BloomConfig.TestBoolInput2.Value){
-                for (int index = 0; index < 2; index++)
-                {
-                    for (int j = 0; j < 6; j++)
+                // Save the seed packets only once
+                if (!runOnce_saveSeedPacketContainer){
+                    runOnce_saveSeedPacketContainer = true;
+
+                    for (int index = 0; index < 2; index++)
                     {
-
-                        SeedPacket temp = SeedBankManager.GetPacketAt(j, index);
-
-                        if (temp == null) continue;
-
-                        bool isZombieSeed = ((int)temp.mPacketType >= 60 && (int)temp.mPacketType <= 80) || isCustomZombieSeedType_Packet(temp); 
-
-                        if (!isZombieSeed)
+                        for (int j = 0; j < 6; j++)
                         {
-                            elapsedTime[j] = (temp.mRefreshTime - temp.mRefreshCounter) / 100f;
+                            SeedPacket temp = SeedBankManager.GetPacketAt(j, index);
+                            if (temp == null) continue;
 
-                            RechargeText[j].color = Color.white;
-                            if (elapsedTime[j] >= 10) RechargeText[j].text = $"{(int)elapsedTime[j]}";
-                            else  RechargeText[j].text = $"{elapsedTime[j]:0.0}";
+                            bool isZombieSeed = ((int)temp.mPacketType >= 60 && (int)temp.mPacketType <= 80) || isCustomZombieSeedType_Packet(temp);
 
-
-                            if (temp.mActive || Mathf.Abs(elapsedTime[j] - temp.mRefreshTime) < 1e-9) RechargeText[j].color = new Color(1f, 1f, 1f, 0.0f);
-                            
-                        }
-                        else
-                        {
-                            elapsedTime2[j] = (temp.mRefreshTime - temp.mRefreshCounter) / 100f;
-
-                            RechargeTextZ[j].color = Color.white;
-                            if (elapsedTime2[j] >= 10) RechargeTextZ[j].text = $"{(int)elapsedTime2[j]}";
-                            else RechargeTextZ[j].text = $"{elapsedTime2[j]:0.0}";
-
-                            if (BoardManager.Board.mApp.VersusMode.Phase == VersusPhase.SuddenDeath) {
-                                if (j == 0) RechargeTextZ[j].color = new Color(1f, 1f, 1f, 0.0f);
-                                else {
-                                    if (temp.mActive || Mathf.Abs(elapsedTime2[j] - temp.mRefreshTime) < 1e-9) RechargeTextZ[j].color = new Color(1f, 1f, 1f, 0.0f);
-                                }
-                            } else {
-                                if (temp.mActive || Mathf.Abs(elapsedTime2[j] - temp.mRefreshTime) < 1e-9) RechargeTextZ[j].color = new Color(1f, 1f, 1f, 0.0f);
+                            if (!isZombieSeed)
+                            {
+                                // Plant container
+                                PlantSeedPackets[j] = temp;
                             }
-                            
-                            
+                            else
+                            {
+                                // Zombie container
+                                ZombieSeedPackets[j] = temp;
+                            }
                         }
-                        
                     }
                 }
 
+                bool isSuddenDeath = BoardManager.Board.mApp.VersusMode.Phase == VersusPhase.SuddenDeath;
+                for (int i = 0; i < 6; i++){
+                    updateTextTimer(PlantSeedPackets[i], RechargeText[i]);
+                    updateTextTimer(ZombieSeedPackets[i], RechargeTextZ[i]);
 
-            } else {
-                //lol
+                    if (isSuddenDeath && i == 0 && RechargeTextZ[i] != null)
+                    {
+                        RechargeTextZ[i].color = new Color(1f, 1f, 1f, 0.0f);
+                    }
+                }
             }
-            
-            
-
-
-
-
         }
+    }
+
+
+    void updateTextTimer(SeedPacket packet, TextMeshProUGUI text){
+        if (packet == null || text == null) return;
+        
+        float elapsedTime = (packet.mRefreshTime - packet.mRefreshCounter) / 100f;
+
+        text.color = Color.white;
+        if (elapsedTime >= 10) text.text = $"{(int)elapsedTime}";
+        else text.text = $"{elapsedTime:0.0}";
+
+
+        if (packet.mActive || Mathf.Abs(elapsedTime - packet.mRefreshTime) < 1e-9) text.color = new Color(1f, 1f, 1f, 0.0f); 
     }
 }

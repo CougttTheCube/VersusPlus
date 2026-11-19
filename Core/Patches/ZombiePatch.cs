@@ -87,9 +87,9 @@ public sealed class Patch4 : MelonMod
         [HarmonyPrefix]
         private static bool Prefix0(Zombie __instance)
         {
-
-            if (__instance.mZombieType != ZombieType.Imp) return true;
             if (!__instance.mApp.IsVersusMode()) return true;
+            if (__instance.mZombieType != ZombieType.Imp) return true;
+
 
             System.IntPtr ptr = IL2CPP.Il2CppObjectBaseToPtr(__instance);
             ImpManager.GraveImps.Add(ptr);
@@ -139,19 +139,19 @@ public sealed class Patch4 : MelonMod
         [HarmonyPrefix]
         private static bool Prefix3(Zombie __instance)
         {
+            if (!__instance.mApp.IsVersusMode()) return true;
             if (__instance.mZombieType != ZombieType.PeaHead &&
             __instance.mZombieType != ZombieType.GatlingHead &&
             __instance.mZombieType != ZombieType.JalapenoHead &&
             __instance.mZombieType != ZombieType.TallnutHead &&
             __instance.mZombieType != ZombieType.RedeyeGargantuar) return true;
-            if (!__instance.mApp.IsVersusMode()) return true;
+
 
             __instance.mPosX = 800f;
 
             return false;
 
         }
-
 
         // Bobsled: Spawn an ice trail
         [HarmonyPrefix]
@@ -212,7 +212,6 @@ public sealed class Patch4 : MelonMod
         [HarmonyPostfix]
         private static void Postfix(Zombie __instance)
         {
-
             if (__instance.mZombieType != ZombieType.Imp) return;
 
             System.IntPtr ptr = IL2CPP.Il2CppObjectBaseToPtr(__instance);
@@ -220,21 +219,24 @@ public sealed class Patch4 : MelonMod
         }
     }
 
+
     // Give normal Imp stats if spawned from gargantuar throw
-    [HarmonyPatch(typeof(Zombie), "set_mZombiePhase")]
-    internal static class GargantuarThrownImpPhasePatch
+    [HarmonyPatch(typeof(Zombie), nameof(Zombie.ZombieInitialize))]
+    internal static class GargantuarThrownImpPhasePatch2
     {
         [HarmonyPostfix]
-        private static void Postfix(Zombie __instance, ZombiePhase theZombiePhase)
+        private static void Postfix(Zombie __instance, int theRow, ZombieType theType, bool theVariant, Zombie theParentZombie, int theFromWave)
         {
-            if (__instance.mZombieType != ZombieType.Imp) return;
+            if (theType != ZombieType.Imp) return;
 
-            // Trigger only when the Imp is actively thrown by a Gargantuar
-            if (theZombiePhase == ZombiePhase.ImpGettingThrown)
-            {
-                __instance.mBodyMaxHealth = 270;
-                __instance.mBodyHealth = 270;
+            __instance.mBodyMaxHealth = 270;
+            __instance.mBodyHealth = 270;
+
+            if (__instance.mApp.IsPuzzleMode()){
+                __instance.mBodyMaxHealth = 85;
+                __instance.mBodyHealth = 85;
             }
+
         }
     }
 
@@ -249,12 +251,7 @@ public sealed class Patch4 : MelonMod
             if (!__instance.mApp.IsVersusMode()) return true;
             if (theZombieType == ZombieType.Flag)
             {
-                var activity = UnityEngine.Object.FindObjectOfType<GameplayActivity>();
-                if (activity != null)
-                {
-                    activity.m_audioService.PlaySample(Constants.Sound.SOUND_HUGE_WAVE);
-
-                }
+                PlaySFX(Constants.Sound.SOUND_HUGE_WAVE);
                 // Buff Flag Zombie: Add 2 more zombies
                 int random = UnityEngine.Random.Range(0, 5);
                 ZombieManager.SpawnInRow(ZombieType.Pail, random);
@@ -265,10 +262,6 @@ public sealed class Patch4 : MelonMod
             return true;
         }
     }
-
-
-
-
 
 
     // Preview image doesnt show on craters for zombies
@@ -293,9 +286,7 @@ public sealed class Patch4 : MelonMod
                 (int)theType == 78 ||
                 (int)theType == 79) return;
 
-
                 __result = PlantingReason.NotOnCrater;
-
             }
             return;
         }
@@ -374,21 +365,6 @@ public sealed class Patch4 : MelonMod
     }
 
 
-    // Fix Imp in I-zombie having tuff health
-    [HarmonyPatch(typeof(Zombie), nameof(Zombie.ZombieInitialize))]
-    internal static class ImpDefaultHealthPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Zombie __instance)
-        {
-            if (__instance == null || __instance.mApp == null || __instance.mZombieType != ZombieType.Imp) return;
-            if (!__instance.mApp.IsIZombieLevel()) return;
-
-            __instance.mBodyMaxHealth = 85;
-            __instance.mBodyHealth = 85;
-
-        }
-    }
 
 
     // Boss doesn't kill every zombie on the lawn in Vs Mode once dead (fix Targets disappear -> softlock, not even Conceding can save)

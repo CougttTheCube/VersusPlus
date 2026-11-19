@@ -6,10 +6,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-using Il2CppReloaded.Data;
-using Il2CppReloaded.Gameplay;
-
-using Il2CppSource.DataModels;
 using BloomEngine.Config;
 using BloomEngine.Config.Inputs;
 using BloomEngine.Helpers;
@@ -17,9 +13,19 @@ using BloomEngine.ModMenu;
 
 using HarmonyLib;
 
+using Il2CppReloaded.Data;
+using Il2CppReloaded.Gameplay;
+
+using Il2CppSource.DataModels;
+
+using MelonLoader;
+
+using ReplantAPI.Managers;
+
 using static VersusPlus.Core.Core;
-using static VersusPlus.UI.SeedPacketSwapper;
 using static VersusPlus.Gameplay.CustomSeedType;
+using static VersusPlus.UI.SeedPacketSwapper;
+using static VersusPlus.Helper.CoreHelper;
 
 internal class SeedChooserDataModelPatch
 {
@@ -37,6 +43,17 @@ internal class SeedChooserDataModelPatch
         {
             if (__instance.m_seedChooserScreen.mApp.IsVersusMode())
             {
+                // Hook cost change into UpdateEntries
+                try
+                {
+                    saveCostOnce();
+                    ApplyMushroomCost_Rework(isLevelNight() || isLevelFog());
+                }
+                catch (System.Exception e)
+                {
+                    MelonLogger.Error("GameplayStarted cost failed: " + e);
+                }
+
                 //Clear data models
                 __instance.m_entriesModel.Clear();
 
@@ -95,6 +112,11 @@ internal class SeedChooserDataModelPatch
                     else
                         BackupDancerSeed.def.m_plantToolTip = "raw:This zombie appears in set of one whenever its seed packet is used.";
                 }
+                if (!BloomConfig.TestBoolInput10.Value){
+                    BackupDancerSeed.def.m_versusSuddenDeathRefreshTime = 1000;
+                } else {
+                    BackupDancerSeed.def.m_versusSuddenDeathRefreshTime = 3000;
+                }
 
                 bool isBackupDancer = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
@@ -127,7 +149,14 @@ internal class SeedChooserDataModelPatch
                     else
                         BobsledSeed.def.m_plantToolTip = "raw:These zombies appear in teams of four.";
                 }
-
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    BobsledSeed.def.m_versusSuddenDeathRefreshTime = 1000;
+                }
+                else
+                {
+                    BobsledSeed.def.m_versusSuddenDeathRefreshTime = 3000;
+                }
                 bool isBobsled = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
                 {
@@ -160,7 +189,14 @@ internal class SeedChooserDataModelPatch
                     else
                         GigaGargantuarSeed.def.m_plantToolTip = "raw:Giga-gargantuar is a giga-gigantic zombie.";
                 }
-
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    GigaGargantuarSeed.def.m_versusSuddenDeathRefreshTime = 5000;
+                }
+                else
+                {
+                    GigaGargantuarSeed.def.m_versusSuddenDeathRefreshTime = 12000;
+                }
                 bool isGiga = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
                 {
@@ -192,6 +228,14 @@ internal class SeedChooserDataModelPatch
 
                     else
                         ZombossSeed.def.m_plantToolTip = "raw:Dr. Zomboss rules them all.";
+                }
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    ZombossSeed.def.m_versusSuddenDeathRefreshTime = 18000;
+                }
+                else
+                {
+                    ZombossSeed.def.m_versusSuddenDeathRefreshTime = 18000;
                 }
                 bool isZomboss = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
@@ -226,6 +270,14 @@ internal class SeedChooserDataModelPatch
                     else
                         PeashooterZombieSeed.def.m_plantToolTip = "raw:Shoots peas at the enemy.";
                 }
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    PeashooterZombieSeed.def.m_versusSuddenDeathRefreshTime = 750;
+                }
+                else
+                {
+                    PeashooterZombieSeed.def.m_versusSuddenDeathRefreshTime = 1500;
+                }
                 bool isPeahead = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
                 {
@@ -258,6 +310,14 @@ internal class SeedChooserDataModelPatch
 
                     else
                         GatlingPeaZombieSeed.def.m_plantToolTip = "raw:Shoots four peas at your plants at a time.";
+                }
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 2000;
+                }
+                else
+                {
+                    GatlingPeaZombieSeed.def.m_versusSuddenDeathRefreshTime = 5000;
                 }
                 bool isGatling = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
@@ -292,6 +352,14 @@ internal class SeedChooserDataModelPatch
                     else
                         JalapenoZombieSeed.def.m_plantToolTip = "raw:Explodes and destroys a whole lane of plants after a while.";
                 }
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    JalapenoZombieSeed.def.m_versusSuddenDeathRefreshTime = 2000;
+                }
+                else
+                {
+                    JalapenoZombieSeed.def.m_versusSuddenDeathRefreshTime = 5000;
+                }
                 bool isJalapeno = false;
                 for (int i = 0; i < chosenZombies.Count; i++)
                 {
@@ -324,14 +392,22 @@ internal class SeedChooserDataModelPatch
                     else
                         TallnutZombieSeed.def.m_plantToolTip = "raw:This zombie has the health of a Tall-nut.";
                 }
+                if (!BloomConfig.TestBoolInput10.Value)
+                {
+                    TallnutZombieSeed.def.m_versusSuddenDeathRefreshTime = 1500;
+                }
+                else
+                {
+                    TallnutZombieSeed.def.m_versusSuddenDeathRefreshTime = 3000;
+                }
                 bool isTallnut = false;
-                for (int i = 0; i < chosenZombies.Count; i++)
+                for (int i = 0; i < chosenZombies.Count; i++)                                     
                 {
                     if (chosenZombies[i].mSeedType == TallnutZombieSeed.Id)
                     {
                         isTallnut = true;
                         break;
-                    }
+                    }                             
                 }
                 if (!isTallnut)
                 {

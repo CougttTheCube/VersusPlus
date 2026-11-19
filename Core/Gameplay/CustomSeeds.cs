@@ -163,7 +163,7 @@ public sealed class CustomSeedType : MelonMod
             def.m_seedType = Id;
             def.m_packetIndex = (int)Id;
 
-            def.m_versusCost = 50;
+            def.m_versusCost = 75;
             def.m_versusBaseRefreshTime = 1500;
             def.m_versusSuddenDeathRefreshTime = 500;
 
@@ -202,7 +202,7 @@ public sealed class CustomSeedType : MelonMod
             def.m_seedType = Id;
             def.m_packetIndex = (int)Id;
 
-            def.m_versusCost = 200;
+            def.m_versusCost = 175;
             def.m_versusBaseRefreshTime = 5000;
             def.m_versusSuddenDeathRefreshTime = 2000;
 
@@ -350,9 +350,11 @@ public sealed class CustomSeedType : MelonMod
 
 
 
+
+
+
     // ...
     // Mutations of CoreLib [Waiting for permission]
-    
 
     [HarmonyPatch(typeof(DataService), nameof(DataService.GetPlantDefinition))]
     internal static class GetDefinitionforZomboss_Patch_Prefix
@@ -396,59 +398,78 @@ public sealed class CustomSeedType : MelonMod
 
 
 
+    // bug: if holding a custom seed packet then it'll replace whatever spawns next (backup dancer from dancing zombie, ambush zombies..)
+    internal static SeedType? pending = null;
+
+    [HarmonyPatch(typeof(Challenge), nameof(Challenge.IZombieMouseDownWithZombie))]
+    internal static class CustomZombieMouseDown_Patch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(int playerIndex)
+        {
+            pending = null;
+            SeedType held = CursorManager.GetSeedTypeInCursor(playerIndex);
+            //MelonLogger.Msg($"[scope] player={playerIndex} held={held} frame={Time.frameCount}");
+            if (isCustomZombieSeedType(held)) pending = held;
+
+        }
+        [HarmonyFinalizer]
+        private static void Finalizer(Exception __exception)
+        {
+            pending = null;
+        }
+    }
 
 
     [HarmonyPatch(typeof(Board), nameof(Board.AddZombieInRow))]
     internal static class AddZombieInRow_SwapZombies_Patch
     {
+        // Fix "All zombies summon a browncoat" perk
+        // Fix if holding a custom seed packet then it'll replace whatever spawns next
+
         [HarmonyPrefix]
         private static bool Prefix0(Board __instance, ref ZombieType theZombieType, ref int theRow)
         {
             if (!__instance.mApp.IsVersusMode()) return true;
+            // if (pending == null) return true;
+            var p = pending;               
+            if (!p.HasValue) return true;  
+            pending = null;                
 
-            SeedType zombieCursor = CursorManager.GetSeedTypeInCursor(1);
-            SeedType plantCursor = CursorManager.GetSeedTypeInCursor(0);
+            SeedType zombieOrPlantCursor = p.Value;
 
             // Swap ZombiquariumSnorkel with Backup Dancer
-            if (zombieCursor == BackupDancerSeed.Id
-            || plantCursor == BackupDancerSeed.Id)
+            if (zombieOrPlantCursor == BackupDancerSeed.Id)
             {
                 theZombieType = ZombieType.BackupDancer;
             }
             // Swap ZombiquariumTrophy with Peashooter Zombie
-            if (zombieCursor == BobsledSeed.Id
-            || plantCursor == BobsledSeed.Id)
+            if (zombieOrPlantCursor == BobsledSeed.Id)
             {
                 theZombieType = ZombieType.Bobsled;
             }
-            if (zombieCursor == GigaGargantuarSeed.Id
-            || plantCursor == GigaGargantuarSeed.Id)
+            if (zombieOrPlantCursor == GigaGargantuarSeed.Id)
             {
                 theZombieType = ZombieType.RedeyeGargantuar;
             }
-            if (zombieCursor == GatlingPeaZombieSeed.Id
-            || plantCursor == GatlingPeaZombieSeed.Id)
+            if (zombieOrPlantCursor == GatlingPeaZombieSeed.Id)
             {
                 theZombieType = ZombieType.GatlingHead;
             }
-            if (zombieCursor == TallnutZombieSeed.Id
-            || plantCursor == TallnutZombieSeed.Id)
+            if (zombieOrPlantCursor == TallnutZombieSeed.Id)
             {
                 theZombieType = ZombieType.TallnutHead;
             }
-            if (zombieCursor == JalapenoZombieSeed.Id
-            || plantCursor == JalapenoZombieSeed.Id)
+            if (zombieOrPlantCursor == JalapenoZombieSeed.Id)
             {
                 theZombieType = ZombieType.JalapenoHead;
             }
-            if (zombieCursor == PeashooterZombieSeed.Id
-            || plantCursor == PeashooterZombieSeed.Id)
+            if (zombieOrPlantCursor == PeashooterZombieSeed.Id)
             {
                 theZombieType = ZombieType.PeaHead;
             }
 
-            if (zombieCursor == ZombossSeed.Id
-            || plantCursor == ZombossSeed.Id)
+            if (zombieOrPlantCursor == ZombossSeed.Id)
             {
                 theZombieType = ZombieType.Boss;
                 theRow = 2;
@@ -474,7 +495,6 @@ public sealed class CustomSeedType : MelonMod
             theSeedType == JalapenoZombieSeed.Id ||
             theSeedType == GigaGargantuarSeed.Id ||
             theSeedType == BobsledSeed.Id ||
-
             theSeedType == ZombossSeed.Id)
             {
                 __result = true;
@@ -483,20 +503,23 @@ public sealed class CustomSeedType : MelonMod
     }
 
     // Set these seedtypes to zombie: Fixes preview image of custom zombies, if not included in here then auto falls back to basic zombie
+    // this just helps crashing the game :/
     /*
     [HarmonyPatch(typeof(Challenge), nameof(Challenge.IZombieSeedTypeToZombieType))]
     public static class IZombieSeedTypeToZombieType_Patch
     {
-        [HarmonyPostfix]
-        public static void Postfix(SeedType theSeedType, ref ZombieType __result)
+        [HarmonyPrefix]
+        public static bool Prefix(SeedType theSeedType, ref ZombieType __result)
         {
             if (theSeedType == BackupDancerSeed.Id) __result = ZombieType.BackupDancer;
             else if (theSeedType == BobsledSeed.Id) __result = ZombieType.Bobsled;
             //else if (theSeedType == GigaGargantuarSeed.Id) __result = ZombieType.RedeyeGargantuar;
             //else if (theSeedType == ZombossSeed.Id) __result = ZombieType.Boss;
+            return true;
         }
     }
     */
+    
 
 
 
@@ -611,27 +634,18 @@ public sealed class CustomSeedType : MelonMod
         }
     }
 
-
+    // Helper
     public static bool isCustomZombieSeedType(SeedType theType){
-        return theType == BackupDancerSeed.Id ||
-            theType == PeashooterZombieSeed.Id ||
-            theType == GatlingPeaZombieSeed.Id ||
-            theType == TallnutZombieSeed.Id ||
-            theType == GigaGargantuarSeed.Id ||
-            theType == JalapenoZombieSeed.Id ||
-            theType == BobsledSeed.Id ||
-            theType == ZombossSeed.Id;
+        return 1000 <= (int)theType && (int)theType <= 1007;
     }
     public static bool isCustomZombieSeedType_Packet(SeedPacket theType)
     {
-        return theType.mPacketType == BackupDancerSeed.Id ||
-            theType.mPacketType == PeashooterZombieSeed.Id ||
-            theType.mPacketType == GatlingPeaZombieSeed.Id ||
-            theType.mPacketType == TallnutZombieSeed.Id ||
-            theType.mPacketType == GigaGargantuarSeed.Id ||
-            theType.mPacketType == JalapenoZombieSeed.Id ||
-            theType.mPacketType == BobsledSeed.Id ||
-            theType.mPacketType == ZombossSeed.Id;
+        return 1000 <= (int)theType.mPacketType && (int)theType.mPacketType <= 1007;
+    }
+
+    public static bool isZombieSeedType(SeedType theType)
+    {
+        return isCustomZombieSeedType(theType) || (60 <= (int)theType && (int)theType <= 80);
     }
 
 }

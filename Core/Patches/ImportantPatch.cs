@@ -71,6 +71,7 @@ public sealed class Patch2 : MelonMod
     public static class isFumeshroomAttacking
     {
         public static bool IsFumeshroomAttacking = false;
+        public static bool IsFumeshroomAttacking_Col4 = false;
     }
 
 
@@ -83,8 +84,11 @@ public sealed class Patch2 : MelonMod
             if (__instance.mSeedType == SeedType.Fumeshroom)
             {
                 isFumeshroomAttacking.IsFumeshroomAttacking = true;
+                if (__instance.mPlantCol <= 4) isFumeshroomAttacking.IsFumeshroomAttacking_Col4 = true;
                 //MelonLogger.Msg("Fume-shroom fires!");
             }
+
+
 
         }
 
@@ -92,6 +96,7 @@ public sealed class Patch2 : MelonMod
         public static void Postfix()
         {
             isFumeshroomAttacking.IsFumeshroomAttacking = false;
+            isFumeshroomAttacking.IsFumeshroomAttacking_Col4 = false;
             //MelonLogger.Msg("Fume-shroom stops firing!");
         }
     }
@@ -206,13 +211,15 @@ public sealed class Patch2 : MelonMod
             }
         }
     }
-    
 
 
 
 
-    // Puff-shroom no longer attacks Target Zombie when on column 6 or less
-    // Fume-shroom no longer attacks Target Zombie when on column 5 or less
+
+    // Puff-shroom no longer targets Target Zombie when on column 6 or less
+    // Fume-shroom no longer targets Target Zombie when on column 5 or less
+
+
     [HarmonyPatch(typeof(Plant), nameof(Plant.FindTargetZombie))]
     public static class Plant_FindTargetZombie_Puffshroom_Fumeshroom_Patch
     {
@@ -249,9 +256,26 @@ public sealed class Patch2 : MelonMod
         }
     }
 
+    // Fume-shroom no longer hits Target when on column 5 or less
+    [HarmonyPatch(typeof(Zombie), nameof(Zombie.TakeDamage))]
+    internal static class TakeDamage_FumeshroomFix
+    {
+        [HarmonyPrefix]
+        private static void Zombie_TakeDamage_Prefix(Zombie __instance, ref int theDamage, ref DamageFlags theDamageFlags)
+        {
+            if (__instance.mZombieType != ZombieType.Target) return;
+            if (isFumeshroomAttacking.IsFumeshroomAttacking_Col4)
+            {
+                theDamage = 0;
+                theDamageFlags = DamageFlags.DoesntCauseFlash;
+            }
+        }
+    }
 
 
 
+    // Zomboss issue ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // or maybe not
 
     [HarmonyPatch(typeof(Plant), nameof(Plant.FindTargetZombie))]
     public static class PultTargetingPatch
@@ -283,7 +307,6 @@ public sealed class Patch2 : MelonMod
         }
     }
 
-    // find a way to shorten gravestone hitbox
     [HarmonyPatch(typeof(Projectile), nameof(Projectile.FindCollisionTarget))]
     internal static class xd{
         [HarmonyPostfix]
@@ -327,13 +350,14 @@ public sealed class Patch2 : MelonMod
 
         foreach (var zombie in board.GetZombies()) // Thank you D1GQ for GetZombies extension
         {
-            if (zombie == null || zombie.mDead || zombie.mRow != row)
+            if (zombie == null || zombie.mDead || zombie.mRow != row 
+            || zombie.mMindControlled || zombie.mZombiePhase == ZombiePhase.RisingFromGrave || zombie.IsDeadOrDying())
                 continue;
 
             if (zombie.mZombieType == ZombieType.Gravestone ||
                 zombie.mZombieType == ZombieType.Target ||
-                zombie.mZombieType == ZombieType.Balloon ||
-                zombie.mMindControlled)
+                zombie.mZombieType == ZombieType.Balloon
+                )
                 continue;
 
             // Make sure the zombie is actually in front of the plant
@@ -362,7 +386,7 @@ public sealed class Patch2 : MelonMod
         }
     }
 
-
+    // Fix Versus Time starting incorrectly
     [HarmonyPatch(typeof(VersusMode), nameof(VersusMode.Update))]
     internal static class SuddenDeathForcePatch
     {

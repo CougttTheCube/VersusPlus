@@ -213,6 +213,13 @@ public class CoreHelper : ReplantAPI
         }
     }
 
+    // Chaotic Death, but for Pool
+    // Exclude Pool part
+    public static System.Collections.IEnumerator SpawnDoomShroom_Pool()
+    {
+        yield return new WaitForSecondsRealtime(0.15f);
+    }
+
 
     public static void MovePlantTitle(float xOffset, float yOffset)
     {
@@ -470,75 +477,41 @@ public class CoreHelper : ReplantAPI
 
 
 
-    public static void ApplyIncreasedMushroomCost(){
-        if (runOnceMushroom) return;
+    public static void saveCostOnce(){
+        if (saveMushroomCostsOnce) return;
 
+
+        var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
+        if (allDefs == null || allDefs.Length == 0) return;
+
+        foreach (var obj in allDefs)
+        {
+            var def = obj.Cast<PlantDefinition>();
+            if (!isMushroomSpecial(def.m_seedType)) continue;
+            if (MushroomCost.ContainsKey(def.m_seedType)) continue;
+
+            MushroomCost[def.m_seedType] = def.m_versusCost;
+        }
+
+        bool allZero = MushroomCost.Count > 0 && MushroomCost.Values.All(v => v == 0);
+        if (!allZero) saveMushroomCostsOnce = true;
+    }
+
+
+    public static void ApplyMushroomCost_Rework(bool isNightorFog){
         var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
 
         if (allDefs == null || allDefs.Length == 0) return;
 
-        bool isUpdated = false;
         foreach (var obj in allDefs)
         {
             var def = obj.Cast<PlantDefinition>();
-            if (def.SeedType == SeedType.Puffshroom
-            || def.SeedType == SeedType.Sunshroom
-            || def.SeedType == SeedType.Fumeshroom
-            || def.SeedType == SeedType.Gravebuster
-            || def.SeedType == SeedType.Hypnoshroom
-            || def.SeedType == SeedType.Scaredyshroom
-            || def.SeedType == SeedType.Iceshroom
-            || def.SeedType == SeedType.Doomshroom
-            || def.SeedType == SeedType.Magnetshroom
-            || def.SeedType == SeedType.Gloomshroom
-            || def.SeedType == SeedType.Twinsunflower) { 
-                def.m_versusCost += 25;
-                isUpdated = true;
-            }
-        }
-
-        if (isUpdated)
-        {
-            runOnceMushroom = true;
-            runOncedayMushroom = false;
-            //MelonLogger.Msg("Increased mushroom costs for Night Vs");
+            if (!isMushroomSpecial(def.m_seedType)) continue;
+            def.m_versusCost = isNightorFog ? MushroomCost[def.m_seedType] + 25 : MushroomCost[def.m_seedType];
         }
     }
+    
 
-    public static void ApplyDecrasedMushroomCost()
-    {
-        if (runOncedayMushroom) return;
-
-        var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
-
-        if (allDefs == null || allDefs.Length == 0) return;
-
-        bool isUpdated = false;
-        foreach (var obj in allDefs)
-        {
-            var def = obj.Cast<PlantDefinition>();
-            if (def.SeedType == SeedType.Puffshroom
-            || def.SeedType == SeedType.Sunshroom
-            || def.SeedType == SeedType.Fumeshroom
-            || def.SeedType == SeedType.Gravebuster
-            || def.SeedType == SeedType.Hypnoshroom
-            || def.SeedType == SeedType.Scaredyshroom
-            || def.SeedType == SeedType.Iceshroom
-            || def.SeedType == SeedType.Doomshroom
-            || def.SeedType == SeedType.Magnetshroom
-            || def.SeedType == SeedType.Gloomshroom
-            || def.SeedType == SeedType.Twinsunflower) {
-                def.m_versusCost -= 25;
-                isUpdated = true;
-            }
-        }
-        if (isUpdated)
-        {
-            runOnceMushroom = false;
-            runOncedayMushroom = true;
-            //MelonLogger.Msg("Normal mushroom costs for Day Vs");
-        }
-    }
 
 
     public static void PlaySFX(Sound sound){
@@ -549,4 +522,81 @@ public class CoreHelper : ReplantAPI
         }
     }
 
+
+
+    // Check level
+    public static bool isLevelDay()
+    {
+        var board = BoardManager.Board;
+        if (board == null) return false;
+
+        if (!board.StageHasPool() &&
+        !board.StageHasFog() &&
+        !board.StageHasRoof() &&
+        !board.StageIsNight()) return true;
+
+        return false;
+    }
+
+    public static bool isLevelNight()
+    {
+        var board = BoardManager.Board;
+        if (board == null) return false;
+
+        if (!board.StageHasPool() &&
+        !board.StageHasFog() &&
+        !board.StageHasRoof() &&
+        board.StageIsNight()) return true;
+
+        return false;
+
+    }
+    public static bool isLevelPool(){
+        var board = BoardManager.Board;
+        if (board == null) return false;
+
+        if (board.StageHasPool() && 
+        !board.StageHasFog() &&
+        !board.StageHasRoof() &&
+        !board.StageIsNight()) return true;
+
+        return false;
+    }
+    public static bool isLevelFog()
+    {
+        var board = BoardManager.Board;
+        if (board == null) return false;
+
+        if (!board.StageHasPool() &&
+        board.StageHasFog() &&
+        !board.StageHasRoof() &&
+        !board.StageIsNight()) return true;
+
+        return false;
+    }
+    public static bool isLevelRoof()
+    {
+        var board = BoardManager.Board;
+        if (board == null) return false;
+
+        if (!board.StageHasPool() &&
+        !board.StageHasFog() &&
+        board.StageHasRoof() &&
+        !board.StageIsNight()) return true;
+
+        return false;
+    }
+    public static bool isMushroom(SeedType theSeedType)
+    {
+        return (8 <= (int)theSeedType && (int)theSeedType <= 15) ||
+        theSeedType == SeedType.Magnetshroom ||
+        theSeedType == SeedType.Gloomshroom;
+    }
+
+    public static bool isMushroomSpecial(SeedType theSeedType){
+        return (8 <= (int)theSeedType && (int)theSeedType <= 15) ||
+        theSeedType == SeedType.Magnetshroom ||
+        theSeedType == SeedType.Gloomshroom ||
+        theSeedType == SeedType.Twinsunflower;
+    }
 }

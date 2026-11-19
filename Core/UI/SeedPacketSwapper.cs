@@ -28,8 +28,9 @@ using static VersusPlus.Core.Core;
 
 public class SeedPacketSwapper :  MonoBehaviour
 {
-        // Swap Texture2D with external image
-        public static void SeedPacketZombieSwapper()
+    // Swap Texture2D with external image
+    // Only applies when detecting toggle change ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    public static void SeedPacketZombieSwapper()
         {
             Texture2D targetZombieVSTexture = Resources.FindObjectsOfTypeAll<Texture2D>()
                 .FirstOrDefault(t => t.name == "SPR_SeedPackets_Zombies_Versus");
@@ -49,7 +50,7 @@ public class SeedPacketSwapper :  MonoBehaviour
                 }
                 else MelonLogger.Msg("Failed to load image bytes");
             }
-            else MelonLogger.Warning($"Could not find main.png at {imageDataPath}");
+            else MelonLogger.Warning($"Could not find main.png/new.png at {imageDataPath}. Look into this unless you want to intentionally load the game's texture.");
 
         }
     

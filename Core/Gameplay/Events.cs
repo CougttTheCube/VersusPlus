@@ -80,6 +80,8 @@ public class Events : ReplantAPI
     public static int multiplerValue = 1;
     public static bool isZombossSpawned = false;
 
+
+
     static int temp;
 
     private static readonly ZombieType[] safeFallBackZombie = new ZombieType[]{
@@ -143,49 +145,104 @@ public class Events : ReplantAPI
         }
 
         for (int i = 0; i < temp; i++){
-            random1 = UnityEngine.Random.Range(0, 6);
-            random2 = UnityEngine.Random.Range(0, 5);
+            // fuck i'll need to redo ts
+
+            ///////
+            // Choose plant to be spawned
+            ///////
+
             theSeedType = (SeedType)UnityEngine.Random.Range(0, 48);
 
-            // Exclude aquatic plants and grave buster
-            while (theSeedType == SeedType.Gravebuster ||
-           theSeedType == SeedType.Lilypad ||
-           theSeedType == SeedType.Tanglekelp ||
-           theSeedType == SeedType.Seashroom)
-            {
-                theSeedType = (SeedType)UnityEngine.Random.Range(0, 48);
-            }
+            // Exclude Sea-shroom, Tangle Kelp if on Day stage
+            // Include them if on Pool stage
+
+            while (theSeedType == SeedType.Tanglekelp ||
+                   theSeedType == SeedType.Seashroom) theSeedType = (SeedType)UnityEngine.Random.Range(0, 48);
+
+            if (isLevelPool() || isLevelFog()) theSeedType = (SeedType)UnityEngine.Random.Range(0, 48);
+
+
+
+            ///////
+            // Choose tile to spawn plant
+            ///////
+
+            random1 = UnityEngine.Random.Range(0, 6);
+            // If pool, rechoose row
+            if (isLevelPool() || isLevelFog()) random2 = UnityEngine.Random.Range(0, 6);
+            else random2 = UnityEngine.Random.Range(0, 5);
+
+
+            ///////
+            // Special condition
+            ///////
+
+            // Rechoose tile if is crater or grave
             while (GridItemManager.GetAt(GridItemType.Crater, random1, random2) != null ||
-            GridItemManager.GetAt(GridItemType.Gravestone, random1, random2) != null)
+                   GridItemManager.GetAt(GridItemType.Gravestone, random1, random2) != null)
             {
                 random1 = UnityEngine.Random.Range(0, 6);
-                random2 = UnityEngine.Random.Range(0, 5);
+                if (isLevelPool() || isLevelFog()) random2 = UnityEngine.Random.Range(0, 6);
+                else random2 = UnityEngine.Random.Range(0, 5);
             }
-            PlantManager.Spawn(random1, random2, theSeedType);
 
-            // spawns coffee bean along with nocturnal plants
-            if (theSeedType == SeedType.Puffshroom ||
-            theSeedType == SeedType.Sunshroom ||
-            theSeedType == SeedType.Fumeshroom ||
-            theSeedType == SeedType.Hypnoshroom ||
-            theSeedType == SeedType.Scaredyshroom ||
-            theSeedType == SeedType.Iceshroom ||
-            theSeedType == SeedType.Doomshroom ||
-            theSeedType == SeedType.Magnetshroom ||
-            theSeedType == SeedType.Gloomshroom )
+            // Rechoose tile if plant about to spawn is Tangle Kelp and Sea-Shroom
+            // If tile is already valid then meh
+            if (theSeedType == SeedType.Tanglekelp || theSeedType == SeedType.Seashroom)
             {
-                // if night vs then no need to spawn
-                if (BloomConfig.TestEnum3.Value != Stage.Night) PlantManager.Spawn(random1, random2, SeedType.InstantCoffee);
+                if ((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5)){ }
+                    //PlantManager.Spawn(random1, random2, theSeedType);
+                else
+                {
+                    random1 = UnityEngine.Random.Range(0, 6);
+                    random2 = UnityEngine.Random.Range(2, 4);
+                    //PlantManager.Spawn(random1, random2, theSeedType);
+                }
             }
+            // If Grave Buster then reroll tile on the zombie side, reroll until picked a tile with powered gravestone
+            else if (theSeedType == SeedType.Gravebuster){
+                //while ()
+
+                //PlantManager.Spawn(random1, random2, theSeedType);
+            }
+            // If any plant else
+            else 
+            {
+                //PlantManager.Spawn(random1, random2, theSeedType);
+
+                // Spawns Coffee Bean along with mushrooms if not night/fog stage
+                if (isMushroom(theSeedType) && BloomConfig.TestEnum3.Value != Stage.Night)
+                    PlantManager.Spawn(random1, random2, SeedType.InstantCoffee);
+
+                // Spawns Lily Pad IF plant about to spawn is on a pool tile
+                if (isLevelPool() || isLevelFog())
+                {
+                    if ((random2 == 2 || random2 == 3) && (random1 >= 0 && random1 <= 5))
+                    {
+                        if (theSeedType != SeedType.Lilypad)
+                        {
+                            PlantManager.Spawn(random1, random2, SeedType.Lilypad);
+                        }
+                    }
+                }
+
+            }
+
+            PlantManager.Spawn(random1, random2, theSeedType);
 
 
 
 
             // _____________Zombies_______________
 
-            // Reselecting zombies if invalid
+            // Get row
             random3 = UnityEngine.Random.Range(0, 5);
+            if (isLevelPool() || isLevelFog()) random3 = UnityEngine.Random.Range(0, 6);
+
+
             theZombieType = (ZombieType)UnityEngine.Random.Range(0, 37);
+
+            // Reselecting zombies if invalid
             while (theZombieType == ZombieType.Snorkel ||
                    theZombieType == ZombieType.DolphinRider ||
                    theZombieType == ZombieType.ZombieCachedPolevaulterWithPole ||
@@ -198,31 +255,36 @@ public class Events : ReplantAPI
                 theZombieType = (ZombieType)UnityEngine.Random.Range(0, 37);
             }
 
-            // Bungee
+
+            // Special: Bungee
             if ((int)theZombieType == 20)
             {
-                random1 = UnityEngine.Random.Range(0, 6);
-                random2 = UnityEngine.Random.Range(0, 5);
+                // Repick tile for Bungee
+                random1 = UnityEngine.Random.Range(0, 6); // Col
+
                 while (GridItemManager.GetAt(GridItemType.Crater, random1, random2) != null ||
                 GridItemManager.GetAt(GridItemType.Gravestone, random1, random2) != null)
                 {
                     random1 = UnityEngine.Random.Range(0, 6);
-                    random2 = UnityEngine.Random.Range(0, 5);
+                    if (isLevelPool() || isLevelFog()) random3 = UnityEngine.Random.Range(0, 6);
+                    else random3 = UnityEngine.Random.Range(0, 5);
 
                 }
-                ZombieManager.SpawnAtCell(theZombieType, random1, random2);
+
+                ZombieManager.SpawnAtCell(theZombieType, random1, random3);
             }
-            // Zomboss
+
+            // Special: Zomboss
             else if (theZombieType == ZombieType.Boss)
             {
                 if (Timer.elapsedTime < 300f)
                 {
-                    // Re-roll to pick any regular zombie except the "special" ones
                     ZombieManager.SpawnInRow(GetSafeFallback(), random3);
                 }
                 else {
 
                     // Zomboss only spawns once
+                    // Only applies when spawned through Ambush event
                     if (!isZombossSpawned){
                         ZombieManager.SpawnInRow(ZombieType.Boss, 2);
 
@@ -244,23 +306,23 @@ public class Events : ReplantAPI
                 }
             }
 
-            // Giga gargantuar
+            // Special: Giga gargantuar
             else if (theZombieType == ZombieType.RedeyeGargantuar)
             {
                 if (Timer.elapsedTime < 240f)
                 {
-                    // Re-roll to pick any regular zombie except the "special" ones
                     ZombieManager.SpawnInRow(GetSafeFallback(), random3);
                 }
                 else ZombieManager.SpawnInRow(ZombieType.RedeyeGargantuar, random3);
 
-            // Target
-            } 
+                
+            }
 
-            else if (theZombieType == ZombieType.Target){
-                if (BoardManager.Board.mApp.VersusMode.ZombieLife == 3)
+            // Special: Target
+            else if (theZombieType == ZombieType.Target)
+            {
+                if (BoardManager.Board != null && BoardManager.Board.mApp.VersusMode.ZombieLife == 3)
                 {
-                    // Re-roll to pick any regular zombie except the "special" ones
                     ZombieManager.SpawnInRow(GetSafeFallback(), random3);
                 } else {
                     ZombieManager.SpawnAtCell(ZombieType.Target, 8, random3);
@@ -270,15 +332,28 @@ public class Events : ReplantAPI
                 }  
             }
 
+            // Special: Flag
             else if (theZombieType == ZombieType.Flag)
             {
                 if (Timer.elapsedTime < 120f)
                 {
-                    // Re-roll to pick any regular zombie except the "special" ones
                     ZombieManager.SpawnInRow(GetSafeFallback(), random3);
                 }
                 else ZombieManager.SpawnInRow(ZombieType.Flag, random3);
             }
+
+            // Special: Bobsled
+            else if (theZombieType == ZombieType.Bobsled)
+            {
+                var board = BoardManager.Board;
+                ZombieManager.SpawnInRow(theZombieType, random3);
+                if (board != null){
+                    board.mIceMinX[random3] = board.GridToPixelX(6, random3);
+                    board.mIceTimer[random3] = 1000;
+                }
+
+            }
+
             else
             {
                 ZombieManager.SpawnInRow(theZombieType, random3);
@@ -367,10 +442,12 @@ public class Events : ReplantAPI
 
 
     // Shockwave
+    // Todo: get actual pixelRow for Pool/Fog stage
     public static System.Collections.IEnumerator Event4()
     {
 
         yield return new WaitForSecondsRealtime(0f);
+
         int temp = UnityEngine.Random.Range(0, 5);
         int pixelRow = 0;
         if (temp == 0) pixelRow = 155;
@@ -379,9 +456,19 @@ public class Events : ReplantAPI
         else if (temp == 3) pixelRow = 455;
         else if (temp == 4) pixelRow = 555;
 
+        if (isLevelPool() || isLevelFog())
+        {
+            temp = UnityEngine.Random.Range(0, 6);
+            if (temp == 0) pixelRow = 155;
+            else if (temp == 1) pixelRow = 255;
+            else if (temp == 2) pixelRow = 355;
+            else if (temp == 3) pixelRow = 455;
+            else if (temp == 4) pixelRow = 555;
+            else if (temp == 5) pixelRow = 655;
+        }
+
 
         // Destroy a plant
-        // todo: check stacked plants (flower pot, pumpkin)
         for (int i = 510; i >= 0; i -= 50){
             EffectsManager.Spawn(i, pixelRow, ParticleEffect.Pow); //pow
             yield return new WaitForSecondsRealtime(0.2f);
@@ -405,6 +492,7 @@ public class Events : ReplantAPI
         yield return new WaitForSecondsRealtime(0f);
         //random4 = UnityEngine.Random.Range(0, 5);
         var activity = UnityEngine.Object.FindObjectOfType<GameplayActivity>();
+
         int temp = UnityEngine.Random.Range(0, 5);
         int pixelRow2 = 0;
         if (temp == 0) pixelRow2 = 155;
@@ -412,6 +500,19 @@ public class Events : ReplantAPI
         else if (temp == 2) pixelRow2 = 355;
         else if (temp == 3) pixelRow2 = 455;
         else if (temp == 4) pixelRow2 = 555;
+
+        if (isLevelPool() || isLevelFog())
+        {
+            temp = UnityEngine.Random.Range(0, 6);
+
+            if (temp == 0) pixelRow2 = 155;
+            else if (temp == 1) pixelRow2 = 255;
+            else if (temp == 2) pixelRow2 = 355;
+            else if (temp == 3) pixelRow2 = 455;
+            else if (temp == 4) pixelRow2 = 555;
+            else if (temp == 5) pixelRow2 = 655;
+        }
+
         var board = activity?.m_board;
 
         bool checkBreak = false;
@@ -445,6 +546,7 @@ public class Events : ReplantAPI
                 if (checkBreak) break;
             }
 
+            // Damages Zomboss 4 times (overall damage is the same as Thunderstorm)
             if (i >= 810){
                 foreach (var zombie in BoardManager.Board?.GetZombies())
                 {
@@ -491,6 +593,7 @@ public class Events : ReplantAPI
         for (int i  = 0; i < random3; i++){
             random1 = UnityEngine.Random.Range(0, 9);
             random2 = UnityEngine.Random.Range(0, 5);
+            if (isLevelPool() || isLevelFog()) random2 = UnityEngine.Random.Range(0, 6);
 
             Plant getPlant = PlantManager.GetTopAt(random1, random2);
             if (getPlant != null)

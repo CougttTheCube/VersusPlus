@@ -45,6 +45,7 @@ using MelonLoader;
 using ReplantAPI.Managers;
 
 using UnityEngine;
+using UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler;
 using UnityEngine.UI;
 
 using VersusPlus.Core;
@@ -262,6 +263,20 @@ public sealed class Patch : MelonMod
             }
         }
     }
+    [HarmonyPatch(typeof(ZombieController), nameof(ZombieController.OnInit))]
+    public static class ZombieControllerOffsetPatch
+    {
+        public static void Postfix(EffectController __instance)
+        {
+            // Make alt dancer zombie larger
+            if (__instance.gameObject.name.Contains("Zombie_dancer(Clone)"))
+            {
+                __instance.m_scale = new UnityEngine.Vector2(1.16f, 1.16f);
+                __instance.VisualOffset = new UnityEngine.Vector3(110f, -280f, 0f);
+            }
+        }
+    }
+
 
     // Fix Wall-nut bite particles offset
     [HarmonyPatch(typeof(EffectController), nameof(EffectController.OnEnable))]
@@ -269,41 +284,42 @@ public sealed class Patch : MelonMod
     {
         public static void Postfix(EffectController __instance)
         {
-            if (__instance.gameObject.name.Contains("P_WallnutEatSmall"))
+            var name = __instance.gameObject.name;
+            if (name.Contains("P_WallnutEatSmall"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(23f, -20f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_FumeShroomCloud"))
+            else if (name.Contains("P_FumeShroomCloud"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(75f, 11f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_PeaSplat"))
+            else if (name.Contains("P_PeaSplat"))
             {
                 float random = UnityEngine.Random.Range(32, 39);
                 __instance.VisualOffset = new UnityEngine.Vector3(-34f, -random, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_SnowPeaSplat"))
+            else if (name.Contains("P_SnowPeaSplat"))
             {
                 float random = UnityEngine.Random.Range(32, 39);
                 __instance.VisualOffset = new UnityEngine.Vector3(-34f, -random, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_SnowPeaPuff"))
+            else if (name.Contains("P_SnowPeaPuff"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(0f, -15f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_Wintermelon"))
+            else if (name.Contains("P_Wintermelon"))
             {
                 //__instance.VisualOffset = new UnityEngine.Vector3(-25f, -100f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_MelonSplash"))
+            else if (name.Contains("P_MelonSplash"))
             {
                 //__instance.VisualOffset = new UnityEngine.Vector3(-25f, -100f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_GraveStoneRise(Clone)"))
+            else if (name.Contains("P_GraveStoneRise(Clone)"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(20f, -10f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("P_ZombieRise(Clone)"))
+            else if (name.Contains("P_ZombieRise(Clone)"))
             {
                 __instance.m_scale = new Unity.Mathematics.float2(1.1f, 1.1f);
             }
@@ -316,15 +332,16 @@ public sealed class Patch : MelonMod
     {
         public static void Postfix(ProjectileController __instance)
         {
-            if (__instance.gameObject.name.Contains("Projectile-Pea"))
+            var name = __instance.gameObject.name;
+            if (name.Contains("Projectile-Pea"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(0f, -15f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("Projectile-Snowpea"))
+            else if (name.Contains("Projectile-Snowpea"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(0f, -15f, 0f);
             }
-            else if (__instance.gameObject.name.Contains("Projectile-Fireball"))
+            else if (name.Contains("Projectile-Fireball"))
             {
                 __instance.VisualOffset = new UnityEngine.Vector3(100f, -115f, 0f);
                 //__instance.m_projectile.mShadowOffsetX
@@ -363,24 +380,6 @@ public sealed class Patch : MelonMod
     }
 
 
-
-    /*
-    [HarmonyPatch(typeof(ReanimationController), nameof(ReanimationController.OnInit))]
-    public static class ReanimationControllerOffsetPatch
-    {
-        public static void Postfix(ProjectileController __instance)
-        {
-            if (__instance.gameObject.name.Contains("P_Reanim_JalapenoFire"))
-            {
-                __instance.VisualOffset = new UnityEngine.Vector3(210f, -285f, 0f);
-            }
-
-            //P_Reanim_JalapenoFire_FirePea
-            //P_Reanim_JalapenoFire
-        }
-    }
-    */
-
     // Camera doesn't pan when zombie walk into house anymore
     [HarmonyPatch(typeof(Zombie), nameof(Zombie.WalkIntoHouse))]
     public static class BoardMovePatch
@@ -416,6 +415,13 @@ public sealed class Patch : MelonMod
     {
         public static void Prefix(TMP_Text __instance, ref string value)
         {
+            // The texts from UI calls ts every update, optimize by ignoring if name of gameObject doesnt match
+            var gameObject = __instance.gameObject;
+            string n = gameObject.name;
+            if (n != "Header" && n != "PlayerNumber1" && n != "PlayerNumber2" && n != "HeaderLabel") return;
+
+
+
             if (__instance.gameObject.name == "Header"  &&
                 __instance.gameObject.transform.parent != null &&
                 __instance.gameObject.transform.parent.name == "SeedChooser_Player2")
@@ -571,7 +577,7 @@ public sealed class Patch : MelonMod
         public static void Postfix(ToolTipPositionSetter __instance)
         {
             if (__instance == null) return;
-
+            if (BoardManager.Board != null && !BoardManager.Board.mApp.IsVersusMode()) return;
             RectTransform rect = __instance.GetComponent<RectTransform>();
             if (rect != null)
             {
