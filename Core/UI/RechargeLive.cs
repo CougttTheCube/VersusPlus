@@ -182,7 +182,7 @@ internal class Timer2 : MonoBehaviour
                             SeedPacket temp = SeedBankManager.GetPacketAt(j, index);
                             if (temp == null) continue;
 
-                            bool isZombieSeed = ((int)temp.mPacketType >= 60 && (int)temp.mPacketType <= 80) || isCustomZombieSeedType_Packet(temp);
+                            bool isZombieSeed = isZombieSeedType(temp.PacketType);
 
                             if (!isZombieSeed)
                             {

@@ -350,12 +350,6 @@ public sealed class CustomSeedType : MelonMod
 
 
 
-
-
-
-    // ...
-    // Mutations of CoreLib [Waiting for permission]
-
     [HarmonyPatch(typeof(DataService), nameof(DataService.GetPlantDefinition))]
     internal static class GetDefinitionforZomboss_Patch_Prefix
     {
@@ -396,9 +390,7 @@ public sealed class CustomSeedType : MelonMod
     }
 
 
-
-
-    // bug: if holding a custom seed packet then it'll replace whatever spawns next (backup dancer from dancing zombie, ambush zombies..)
+    // Only attempts to spawn custom zombie when its seed packet is placed down on board
     internal static SeedType? pending = null;
 
     [HarmonyPatch(typeof(Challenge), nameof(Challenge.IZombieMouseDownWithZombie))]
@@ -438,12 +430,10 @@ public sealed class CustomSeedType : MelonMod
 
             SeedType zombieOrPlantCursor = p.Value;
 
-            // Swap ZombiquariumSnorkel with Backup Dancer
             if (zombieOrPlantCursor == BackupDancerSeed.Id)
             {
                 theZombieType = ZombieType.BackupDancer;
             }
-            // Swap ZombiquariumTrophy with Peashooter Zombie
             if (zombieOrPlantCursor == BobsledSeed.Id)
             {
                 theZombieType = ZombieType.Bobsled;
@@ -612,7 +602,7 @@ public sealed class CustomSeedType : MelonMod
 
 
 
-    // Bypass $ for tooltips
+    // Bypass $ for custom tooltips
     // D1GQ
     [HarmonyPatch(typeof(FormattedLocalizationIdBinder), nameof(FormattedLocalizationIdBinder.BindValue))]
     internal static class LocalizationBinderPatch

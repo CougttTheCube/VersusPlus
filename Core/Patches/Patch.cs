@@ -570,7 +570,6 @@ public sealed class Patch : MelonMod
     }
 
 
-
     [HarmonyPatch(typeof(ToolTipPositionSetter), nameof(ToolTipPositionSetter.OnEnable))]
     public static class ToolTipContainerSizePatch
     {
@@ -588,7 +587,6 @@ public sealed class Patch : MelonMod
             }
         }
     }
-
 
 
 

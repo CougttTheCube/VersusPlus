@@ -36,6 +36,7 @@ using UnityEngine.UI;
 using static MelonLoader.MelonLogger;
 using VersusPlus.Core;
 using static VersusPlus.Core.Core;
+using static VersusPlus.Gameplay.CustomSeedType;
 
 using Vector2 = UnityEngine.Vector2;
 using Vector3 = UnityEngine.Vector3;
@@ -68,7 +69,7 @@ internal class Concede0 : MonoBehaviour
 
         SeedType player1Cursor = CursorManager.GetSeedTypeInCursor(1);
         
-        if (60 <= (int)player1Cursor && (int)player1Cursor <= 80) //player1 is zombie
+        if (isZombieSeedType(player1Cursor)) //player1 is zombie
         {
             if (seedContainerPlants != null)
                 // player1 is zombie -> player0 is plant -> take seedcontainerplant
@@ -234,65 +235,32 @@ internal class Concede0 : MonoBehaviour
         concedeText2.fontMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, Color.black);
     }
 
-
-    void Update(){
+    void Update()
+    {
         var board = BoardManager.Board;
         if (board == null) return;
 
-        elapsedTime = 6.5f - Core.holdDuration;
-        elapsedTime2 = 6.5f - Core.holdDuration2;
-        float clampedTime = Mathf.Max(0f, elapsedTime);
-        float clampedTime2 = Mathf.Max(0f, elapsedTime2);
+        UpdateConcedeUI(concedeText, Core.holdDuration, out elapsedTime);
+        UpdateConcedeUI(concedeText2, Core.holdDuration2, out elapsedTime2);
+    }
 
-        int seconds = Mathf.FloorToInt(clampedTime);
-        int centiseconds = Mathf.FloorToInt((clampedTime * 100f) % 100f);
+    
+    private void UpdateConcedeUI(TextMeshProUGUI label, float holdDuration, out float elapsed)
+    {
+        elapsed = 6.5f - holdDuration;
 
-        int seconds2 = Mathf.FloorToInt(clampedTime2);
-        int centiseconds2 = Mathf.FloorToInt((clampedTime2 * 100f) % 100f);
-
-        concedeText.color = Color.white;
-        concedeText.text = $"Conceding in: {seconds:D2}:{centiseconds:D2} seconds";
-        concedeText2.color = Color.white;
-        concedeText2.text = $"Conceding in: {seconds2:D2}:{centiseconds2:D2} seconds";
-
-
-
-        if (elapsedTime >= 4f){
-            // dont show the timer yet, but is countdown
-            concedeText.color = new Color(1f, 1f, 1f, 0.0f);
-        }
-        else if (elapsedTime <= 4f && elapsedTime >= 0f)
+        if (holdDuration <= 0f || elapsed >= 4f || elapsed < 0f)
         {
-            // show the timer
-            concedeText.color = Color.red;
+            label.color = new Color(1f, 1f, 1f, 0f);
+            return;
         }
 
-        // activate concede
-        else { 
-            // check who player0 is
-            concedeText.color = new Color(1f, 1f, 1f, 0.0f);
-        }
+        int seconds = Mathf.FloorToInt(elapsed);
+        int centiseconds = Mathf.FloorToInt((elapsed * 100f) % 100f);
 
-        
-
-
-        if (elapsedTime2 >= 4f)
-        {
-            // dont show the timer yet, but is countdown
-            concedeText2.color = new Color(1f, 1f, 1f, 0.0f);
-        }
-        else if (elapsedTime2 <= 4f && elapsedTime2 >= 0f)
-        {
-            // show the timer
-            concedeText2.color = Color.red;
-        }
-
-        // activate concede
-        else
-        {
-            // check who player0 is
-            concedeText2.color = new Color(1f, 1f, 1f, 0.0f);
-        }
-
+        label.text = $"Conceding in: {seconds:D2}:{centiseconds:D2} seconds";
+        label.color = Color.red;
     }
 }
+
+

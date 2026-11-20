@@ -162,8 +162,6 @@ public class Core : ReplantAPI
 
     public static bool isNightTime = false;
 
-    public static bool runOnceMushroom = false;
-    public static bool runOncedayMushroom = false;
 
     public static Sprite customSeedSprite;
 
@@ -343,48 +341,6 @@ public class Core : ReplantAPI
         var board = BoardManager.Board;
         bool isVsMode = board.mApp.IsVersusMode();
 
-        // Debug: check map
-        if (Input.GetKeyDown(KeyCode.L))
-        {
-            DebugManager.DumpBoardState();
-        }
-
-
-        // Debug: Events
-        if (Input.GetKeyDown(KeyCode.T))
-        {
-            MelonLoader.MelonCoroutines.Start(Event1());
-        }
-        if (Input.GetKeyDown(KeyCode.Y))
-        {
-            MelonLoader.MelonCoroutines.Start(Event4());
-        }
-        if (Input.GetKeyDown(KeyCode.U))
-        {
-            MelonLoader.MelonCoroutines.Start(Event42());
-        }
-        if (Input.GetKeyDown(KeyCode.I))
-        {
-            MelonLoader.MelonCoroutines.Start(Event5());
-        }
-
-
-        // Check costs
-        if (Input.GetKeyDown(KeyCode.J))
-        {
-            var allDefs = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PlantDefinition>());
-
-            if (allDefs == null || allDefs.Length == 0) return;
-
-            foreach (var obj in allDefs)
-            {
-                var def = obj.Cast<PlantDefinition>();
-                MelonLogger.Msg("Plant: " + def.m_plantName + ", cost: " + def.m_versusCost);
-            }
-        }
-
-
-
 
         // Detect input for both players
 
@@ -452,7 +408,7 @@ public class Core : ReplantAPI
 
                 SeedType player1Cursor = CursorManager.GetSeedTypeInCursor(1);
 
-                if (60 <= (int)player1Cursor && (int)player1Cursor <= 80) // If player 1 is zombie, then zombie wins
+                if (isZombieSeedType(player1Cursor)) // If player 1 is zombie, then zombie wins
                 {
                     ZombieWin();
                 }
@@ -478,7 +434,7 @@ public class Core : ReplantAPI
 
                 SeedType player1Cursor = CursorManager.GetSeedTypeInCursor(1);
 
-                if (!(60 <= (int)player1Cursor && (int)player1Cursor <= 80)) // if Player 1 is plant, then zombie wins
+                if (!isZombieSeedType(player1Cursor)) // if Player 1 is plant, then zombie wins
                 {
                     ZombieWin();
                 }
@@ -688,7 +644,7 @@ public class Core : ReplantAPI
 
                 AdviceManager.ShowAdvice("CHAOTIC DEATH!", MessageStyle.HugeWave, AdviceType.None);
                 AdviceManager.SetDuration(500);
-                BoardManager.ShakeBoard(12, 12);
+                BoardManager.ShakeBoard(14, 14);
 
                 PlaySFX(Constants.Sound.SOUND_EXPLOSION);
                 PlaySFX(Constants.Sound.SOUND_SCREAM);

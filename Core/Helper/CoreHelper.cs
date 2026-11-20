@@ -618,12 +618,14 @@ public class CoreHelper : ReplantAPI
     {
         if (theSeedType == SeedType.Gravebuster) return false;
         return (8 <= (int)theSeedType && (int)theSeedType <= 15) ||
+        theSeedType == SeedType.Seashroom ||
         theSeedType == SeedType.Magnetshroom ||
         theSeedType == SeedType.Gloomshroom;
     }
 
     public static bool isMushroomSpecial(SeedType theSeedType){
         return (8 <= (int)theSeedType && (int)theSeedType <= 15) ||
+        theSeedType == SeedType.Seashroom ||
         theSeedType == SeedType.Magnetshroom ||
         theSeedType == SeedType.Gloomshroom ||
         theSeedType == SeedType.Twinsunflower;

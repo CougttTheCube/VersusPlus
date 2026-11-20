@@ -203,8 +203,27 @@ public class Events : ReplantAPI
             // If Grave Buster then reroll tile on the zombie side, reroll until picked a tile with powered gravestone
             else if (theSeedType == SeedType.Gravebuster) {
                 //while ()
+                random1 = UnityEngine.Random.Range(6, 9);
+                random2 = UnityEngine.Random.Range(0, 5);
+                if (isLevelPool() || isLevelFog()) random2 = UnityEngine.Random.Range(0, 6);
 
-                //PlantManager.Spawn(random1, random2, theSeedType);
+                var validGravestones = new List<Zombie>();
+
+                // Get all Gravestones as a list
+                foreach (var theZombie in BoardManager.Board.GetZombies())
+                {
+                    if (theZombie.mDead || theZombie == null) continue;
+                    if (!(theZombie.mZombieType == ZombieType.Gravestone)) continue;
+                    validGravestones.Add(theZombie);
+                }
+
+                if (validGravestones.Count > 0)
+                {
+                    var pickedGravestone = validGravestones[UnityEngine.Random.Range(0, validGravestones.Count)];
+                    // Get tile coord
+                    random1 = BoardManager.PixelToGridX((int)pickedGravestone.mPosX, (int)pickedGravestone.mPosY);
+                    random2 = pickedGravestone.mRow;
+                }
             }
 
             // Rechoose tile if plant about to spawn is Spikeweed, Spikerock, Flower Pot, Potato Mine and tile is on pool
@@ -559,10 +578,14 @@ public class Events : ReplantAPI
 
             foreach (var theZombie in board.GetZombies())
             {
-                if (theZombie.mDead || theZombie == null) continue;
+                if (theZombie == null ||theZombie.mDead ) continue;
                 if (!(theZombie.mZombieType == ZombieType.Gravestone)) continue;
+
+                // just added
+                if (theZombie.mRow != temp) continue;
+
                 int zombieCol = BoardManager.PixelToGridX((int)theZombie.mPosX, (int)theZombie.mPosY);
-                if (theZombie.mRow == temp && zombieCol == gridX)
+                if (zombieCol == gridX)
                 {
                     if (gridX == 5) EffectsManager.Spawn(i+50, pixelRow2 - 25, ParticleEffect.PotatoMine);
                     else EffectsManager.Spawn(i + 100, pixelRow2 - 25, ParticleEffect.PotatoMine);
